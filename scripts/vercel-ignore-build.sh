@@ -17,7 +17,7 @@
 #   - src/lib/ui/**
 #   - **/*.css
 #   - public/**
-#   - next.config.*、tailwind / postcss 样式配置（如有）
+#   - next.config.*、uno / postcss 样式配置（如有）
 # 不算前端：src/app/api/**、src/lib/**（除 src/lib/ui/**）、supabase/、scripts/、docs/、*.md、测试、CI、lockfile 等
 
 set -euo pipefail
@@ -66,7 +66,7 @@ is_frontend_path() {
     *.css)
       return 0
       ;;
-    next.config.*|tailwind.config.*|postcss.config.*|*.postcss.js|*.postcss.cjs|*.postcss.mjs)
+    next.config.*|tailwind.config.*|uno.config.*|postcss.config.*|*.postcss.js|*.postcss.cjs|*.postcss.mjs)
       return 0
       ;;
     src/lib/ui/*)
