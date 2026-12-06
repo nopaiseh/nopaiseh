@@ -134,4 +134,15 @@ AAD：`dashboard_blocks:{id}:payload:v{N}`（与 items 共用密钥环；按信�
 
 ## 技术栈
 
-Next.js App Router + TypeScript strict + Tailwind 占位 + Supabase JS + SimpleWebAuthn + Vitest 5 + GitHub Actions。
+Next.js App Router + TypeScript strict + UnoCSS（presetWind4 + presetAttributify）+ Supabase JS + SimpleWebAuthn + Vitest 5 + GitHub Actions。
+
+### 样式约定
+
+- **N1** 属性一律带 `un-` 前缀；值写字符串，空值写 `=""`（`un-antialiased=""`），禁止 `<div un-flex>`（React 会丢掉并告警，样式静默失效）。
+- **N2** 状态/响应式用变体属性：`un-hover="bg-…"`、`un-sm="p-6"`；不用 `hover:(…)` 分组、不用 `sm:p-6=` 命名空间属性。
+- **N3** 手写类 `qj-*`/`k-*` 与无前缀手写类（`chip/card/opt/on/…`）留在 `className`，不搬进属性；动态拼接的 className 不动。
+- **N4** 同一元素同一 CSS 属性要么手写类要么属性，不要两边都写。
+- **N5** 属性只写在原生 DOM 元素/`next/link`/`next/image` 上，不写在自定义 React 组件上（除非该组件透传 `...rest`）。
+- **N6** 颜色只引用 `var(--qj-*)`，禁字面色值（暗色模式靠 `prefers-color-scheme` 改变量）。
+- **N7** 不得引入 `style={…}` 内联样式（CSP `style-src 'self' 'nonce-…'`）；`html`/`body` 上的 `un-*` 属性是静态属性，不违反 CSP。
+- **N8** 新增手写无前缀类名前先跑撞名守卫（`src/__tests__/uno-collision.test.ts`）；`src/lib/overlay-inert.ts` 依赖 `qj-overlay` 类名，类名不可改成属性。

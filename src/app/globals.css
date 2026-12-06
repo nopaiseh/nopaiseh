@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import "../components/qingjian/qingjian.css";
+@unocss all;
 
 :root {
   /* 方案 A · 青简修订 — 浅色 */
@@ -128,12 +128,6 @@
     --background: var(--qj-bg);
     --foreground: var(--qj-ink);
   }
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--qj-font-sans);
 }
 
 *,
