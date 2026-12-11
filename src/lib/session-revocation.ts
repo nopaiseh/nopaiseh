@@ -4,11 +4,10 @@ import { getServiceClient } from "@/lib/supabase/server";
 
 /**
  * Positive ("not revoked") cache TTL per instance.
- * Revocation takes effect within up to about 45 seconds across instances:
- * other instances may keep serving a cached "active" result until this TTL
- * expires (the logout path only invalidates the local process cache).
+ * Revocation takes effect within up to about 10 seconds across instances
+ * (sensitive write routes may bypass this cache via `{ bypassCache: true }`).
  */
-export const SESSION_NOT_REVOKED_CACHE_TTL_MS = 45_000;
+export const SESSION_NOT_REVOKED_CACHE_TTL_MS = 10_000;
 
 export type SessionRevocationCheck =
   | { status: "active" }
@@ -50,13 +49,16 @@ export function resetSessionJtiCache(): void {
 export async function checkSessionJtiRevocation(
   jti: string,
   now: number = Date.now(),
+  options?: { bypassCache?: boolean },
 ): Promise<SessionRevocationCheck> {
-  const cachedUntil = notRevokedUntil.get(jti);
-  if (cachedUntil !== undefined) {
-    if (cachedUntil > now) {
-      return { status: "active" };
+  if (!options?.bypassCache) {
+    const cachedUntil = notRevokedUntil.get(jti);
+    if (cachedUntil !== undefined) {
+      if (cachedUntil > now) {
+        return { status: "active" };
+      }
+      notRevokedUntil.delete(jti);
     }
-    notRevokedUntil.delete(jti);
   }
 
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {

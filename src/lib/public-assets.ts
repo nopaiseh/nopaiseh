@@ -8,8 +8,9 @@ export const PUBLIC_STATIC_FILES: ReadonlySet<string> = new Set([
   "/apple-icon.png",
 ]);
 
-/** /brand/ 下仅放行带静态扩展名的文件（不含路径穿越）。 */
-const BRAND_STATIC_EXT = /\.(?:png|svg|jpe?g|webp|ico|gif|woff2?)$/i;
+/** /brand/ 下仅放行单层安全文件名（禁止任何点号穿越、编码字符或路径分隔符）。 */
+const BRAND_SAFE_FILENAME =
+  /^[a-zA-Z0-9_-]+\.(?:png|svg|jpe?g|webp|ico|gif|woff2?)$/i;
 
 export function isPublicStaticAsset(pathname: string): boolean {
   if (PUBLIC_STATIC_FILES.has(pathname)) {
@@ -18,13 +19,6 @@ export function isPublicStaticAsset(pathname: string): boolean {
   if (!pathname.startsWith("/brand/")) {
     return false;
   }
-  if (pathname.includes("..") || pathname.includes("%2e")) {
-    return false;
-  }
   const rest = pathname.slice("/brand/".length);
-  if (!rest || rest.includes("/")) {
-    // 仅放行一层：/brand/<file.ext>
-    return false;
-  }
-  return BRAND_STATIC_EXT.test(pathname);
+  return BRAND_SAFE_FILENAME.test(rest);
 }

@@ -8,10 +8,12 @@ import "server-only";
 export {
   buildFieldAad,
   decryptField,
+  decryptItemEventReplyText,
   decryptItemSensitiveFields,
   decryptItemsSensitiveFields,
   decryptNullableField,
   encryptField,
+  encryptItemEventReplyText,
   encryptItemSensitiveFields,
   encryptNullableField,
   FieldEncryptionConfigError,

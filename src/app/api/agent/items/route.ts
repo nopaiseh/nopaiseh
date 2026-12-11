@@ -3,6 +3,7 @@ import {
   decryptItemSensitiveFields,
   encryptItemSensitiveFields,
 } from "@/lib/crypto/fields";
+import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
 import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { buildNewItemFields } from "@/lib/items-logic";
 import {
@@ -37,6 +38,10 @@ export async function POST(request: Request) {
     body = await request.json();
   } catch {
     return jsonError(400, "invalid json");
+  }
+
+  if (containsSingaporeNricOrFin(body)) {
+    return jsonError(400, "invalid body");
   }
 
   const parsed = createItemSchema.safeParse(body);

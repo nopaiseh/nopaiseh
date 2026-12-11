@@ -41,7 +41,8 @@ export async function GET(request: Request) {
 
   const { data: credentials, error } = await supabase
     .from("webauthn_credentials")
-    .select("credential_id, public_key, counter, transports");
+    .select("credential_id")
+    .limit(1);
 
   if (error) {
     return jsonError(500, "unavailable");
@@ -51,9 +52,9 @@ export async function GET(request: Request) {
     return jsonError(503, "login unavailable");
   }
 
-  const options = await buildLoginOptions(
-    credentials as StoredCredential[],
-  );
+  // 未登录登录选项使用 Discoverable Credentials（不下发 allowCredentials），
+  // 避免向未认证调用方暴露已登记的 credential_id 与 transports。
+  const options = await buildLoginOptions([]);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   const { data: challengeRow, error: challengeError } = await supabase
     .from("webauthn_challenges")
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
     return jsonError(403, origin.error);
   }
 
-  const session = await requireSession();
+  const session = await requireSession({ freshRevocation: true });
   if (!session.ok) {
     return jsonError(session.status, session.error);
   }

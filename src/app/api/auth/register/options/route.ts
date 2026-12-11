@@ -1,5 +1,6 @@
 import { hashAgentToken } from "@/lib/crypto";
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
+import { assertSameOrigin } from "@/lib/origin";
 import { getServiceClient } from "@/lib/supabase/server";
 import { registerOptionsSchema } from "@/lib/validation";
 import {
@@ -16,6 +17,10 @@ import { requireRequest } from "@/lib/require-request";
 
 export async function POST(request: Request) {
   await requireRequest();
+  const origin = assertSameOrigin(request);
+  if (!origin.ok) {
+    return jsonError(403, origin.error);
+  }
   const ip = clientIp(request);
 
   let body: unknown;

@@ -1,4 +1,5 @@
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
+import { assertSameOrigin } from "@/lib/origin";
 import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { getServiceClient } from "@/lib/supabase/server";
 import { registerVerifySchema } from "@/lib/validation";
@@ -19,6 +20,10 @@ const REGISTER_VERIFY_WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
   await requireRequest();
+  const origin = assertSameOrigin(request);
+  if (!origin.ok) {
+    return jsonError(403, origin.error);
+  }
   const supabase = getServiceClient();
   const rate = await checkDbRateLimit(
     supabase,

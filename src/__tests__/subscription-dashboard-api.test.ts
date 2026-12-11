@@ -911,7 +911,11 @@ describe("subscription owner-only visibility (no public/share path)", () => {
       }),
     }));
     const { GET } = await import("@/app/api/dashboard/route");
-    const res = await GET();
+    const res = await GET(
+      new Request("https://nopaiseh.com/api/dashboard", {
+        headers: { origin: "https://nopaiseh.com" },
+      }),
+    );
     expect(res.status).toBe(401);
   });
 });

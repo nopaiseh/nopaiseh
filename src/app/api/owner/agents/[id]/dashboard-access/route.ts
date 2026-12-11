@@ -37,7 +37,7 @@ export async function PUT(request: Request, context: RouteContext) {
 
   // Owner session only — agent tokens authenticate via Authorization header
   // and never satisfy requireSession (write-only agent tokens cannot read/call this).
-  const session = await requireSession();
+  const session = await requireSession({ freshRevocation: true });
   if (!session.ok) {
     return jsonError(session.status, session.error);
   }

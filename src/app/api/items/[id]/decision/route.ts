@@ -1,5 +1,10 @@
 import { requireSession } from "@/lib/auth-guard";
-import { decryptItemSensitiveFields } from "@/lib/crypto/fields";
+import {
+  decryptItemEventReplyText,
+  decryptItemSensitiveFields,
+  encryptItemEventReplyText,
+} from "@/lib/crypto/fields";
+import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
 import { jsonError, jsonOkNoStore } from "@/lib/http";
 import {
   assertDecisionAllowed,
@@ -7,6 +12,7 @@ import {
 } from "@/lib/items-logic";
 import { assertSameOrigin } from "@/lib/origin";
 import { consumePasskeyAssertion } from "@/lib/passkey-step-up";
+import { isValidUuid } from "@/lib/read/ids";
 import { getServiceClient } from "@/lib/supabase/server";
 import type { ItemRow } from "@/lib/types";
 import { decisionSchema } from "@/lib/validation";
@@ -30,12 +36,15 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(403, origin.error);
   }
 
-  const session = await requireSession();
+  const session = await requireSession({ freshRevocation: true });
   if (!session.ok) {
     return jsonError(session.status, session.error);
   }
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return jsonError(404, "item not found");
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -46,6 +55,13 @@ export async function POST(request: Request, context: RouteContext) {
   const parsed = decisionSchema.safeParse(body);
   if (!parsed.success) {
     return jsonError(400, "invalid body", { details: parsed.error.flatten() });
+  }
+
+  if (
+    parsed.data.reply_text &&
+    containsSingaporeNricOrFin(parsed.data.reply_text)
+  ) {
+    return jsonError(400, "invalid body");
   }
 
   const supabase = getServiceClient();
@@ -98,12 +114,16 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const nextStatus = decisionToStatus(parsed.data.action);
+  const encryptedReplyText = encryptItemEventReplyText(
+    id,
+    parsed.data.reply_text ?? null,
+  );
   const { data, error } = await supabase.rpc("apply_item_decision", {
     p_item_id: id,
     p_action: parsed.data.action,
     p_expected_content_hash: parsed.data.content_hash,
     p_option_key: parsed.data.option_key ?? null,
-    p_reply_text: parsed.data.reply_text ?? null,
+    p_reply_text: encryptedReplyText,
     p_credential_id: credentialId,
     p_verified_at: verifiedAt,
     p_next_status: nextStatus,
@@ -125,8 +145,18 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const payload = data as { item?: ItemRow; event?: unknown };
-  const safeEvent =
+  const rawSafeEvent =
     "event" in payload ? stripCredentialId(payload.event) : undefined;
+  const safeEvent =
+    rawSafeEvent &&
+    typeof rawSafeEvent === "object" &&
+    !Array.isArray(rawSafeEvent) &&
+    "item_id" in rawSafeEvent &&
+    "reply_text" in rawSafeEvent
+      ? decryptItemEventReplyText(
+          rawSafeEvent as { item_id: string; reply_text: string | null },
+        )
+      : rawSafeEvent;
   if (payload.item) {
     return jsonOkNoStore({
       ...payload,

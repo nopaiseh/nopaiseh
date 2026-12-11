@@ -41,13 +41,14 @@ describe("GET/POST /api/auth/session", () => {
     const iat = Math.floor(Date.parse("2025-01-01T00:00:00.000Z") / 1000);
     const lastActivity = iat;
     expect(
-      sessionExpiresAtMs({ sub: "owner", iat, lastActivity }),
+      sessionExpiresAtMs({ sub: "owner", iat, lastActivity, jti: "jti-1" }),
     ).toBe(lastActivity * 1000 + SESSION_IDLE_MS);
 
     const nearAbsolute = {
       sub: "owner" as const,
       iat,
       lastActivity: iat + Math.floor(SESSION_ABSOLUTE_MAX / 1000) - 60,
+      jti: "jti-2",
     };
     expect(sessionExpiresAtMs(nearAbsolute)).toBe(
       iat * 1000 + SESSION_ABSOLUTE_MAX,

@@ -118,6 +118,10 @@ export async function verifySessionToken(
     if ((payload as { purpose?: unknown }).purpose !== undefined) {
       return null;
     }
+    // 必须带非空 jti，确保服务端吊销列表检查不可被跳过
+    if (typeof payload.jti !== "string" || payload.jti.trim().length === 0) {
+      return null;
+    }
     // 旧会话无 iat → 视为过期，必须重新登录
     if (typeof payload.iat !== "number") {
       return null;
@@ -139,7 +143,7 @@ export async function verifySessionToken(
       sub: "owner",
       iat: payload.iat,
       lastActivity,
-      jti: typeof payload.jti === "string" ? payload.jti : undefined,
+      jti: payload.jti,
     };
   } catch {
     return null;

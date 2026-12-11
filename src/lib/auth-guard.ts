@@ -12,7 +12,9 @@ import { checkSessionJtiRevocation } from "@/lib/session-revocation";
  * 必须先触达 cookies()/connection()，再判断密钥——否则无密钥构建会把
  * 「跳转 /login」固化进静态壳，导致合法会话仍 307、nonce 不全。
  */
-export async function requireSession(): Promise<
+export async function requireSession(options?: {
+  freshRevocation?: boolean;
+}): Promise<
   | { ok: true }
   | { ok: false; status: 401; error: string }
 > {
@@ -32,18 +34,20 @@ export async function requireSession(): Promise<
     return { ok: false, status: 401, error: "unauthorized" };
   }
 
-  if (session.jti) {
-    const revocation = await checkSessionJtiRevocation(session.jti);
-    if (revocation.status === "revoked") {
-      return { ok: false, status: 401, error: "unauthorized" };
-    }
-    // Fail closed for API/page guards when the lookup cannot be completed.
-    if (
-      revocation.status === "unavailable" &&
-      process.env.NODE_ENV === "production"
-    ) {
-      return { ok: false, status: 401, error: "unauthorized" };
-    }
+  const revocation = await checkSessionJtiRevocation(
+    session.jti,
+    Date.now(),
+    options?.freshRevocation ? { bypassCache: true } : undefined,
+  );
+  if (revocation.status === "revoked") {
+    return { ok: false, status: 401, error: "unauthorized" };
+  }
+  // Fail closed for API/page guards when the lookup cannot be completed.
+  if (
+    revocation.status === "unavailable" &&
+    process.env.NODE_ENV === "production"
+  ) {
+    return { ok: false, status: 401, error: "unauthorized" };
   }
 
   return { ok: true };

@@ -9,7 +9,7 @@ import { requireSession } from "@/lib/auth-guard";
 import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
 import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/origin";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { isValidUuid } from "@/lib/read/ids";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -32,10 +32,12 @@ async function guard(request: Request) {
       response: jsonError(session.status, session.error),
     };
   }
-  const rate = checkRateLimit(
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `owner-cal:${clientIp(request)}`,
     OWNER_CAL_RATE,
-    OWNER_CAL_WINDOW_MS,
+    Math.floor(OWNER_CAL_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return {
@@ -45,7 +47,7 @@ async function guard(request: Request) {
       }),
     };
   }
-  return { ok: true as const };
+  return { ok: true as const, supabase };
 }
 
 /** PATCH — owner may edit any alive event (no passkey step-up). */

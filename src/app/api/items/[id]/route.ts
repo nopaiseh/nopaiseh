@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/auth-guard";
 import { jsonError, jsonOk } from "@/lib/http";
+import { assertSameOriginGet } from "@/lib/origin";
 import {
   isDataReadError,
   isSessionRequiredError,
@@ -12,8 +13,12 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 const idSchema = z.string().uuid();
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   await requireRequest();
+  const origin = assertSameOriginGet(request);
+  if (!origin.ok) {
+    return jsonError(403, origin.error);
+  }
   const session = await requireSession();
   if (!session.ok) {
     return jsonError(session.status, session.error);
