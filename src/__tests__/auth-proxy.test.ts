@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SESSION_ABSOLUTE_MAX,
   SESSION_COOKIE_NAME,
@@ -10,6 +10,13 @@ const SECRET = "test-session-secret-at-least-32-chars!!";
 describe("unauthenticated access / proxy hardening", () => {
   beforeAll(() => {
     process.env.SESSION_SECRET = SECRET;
+  });
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.doMock("@/lib/session-revocation", () => ({
+      isSessionJtiRevoked: async () => false,
+    }));
   });
 
   afterAll(() => {

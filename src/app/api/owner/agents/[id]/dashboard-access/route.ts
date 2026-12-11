@@ -8,7 +8,7 @@ import {
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/origin";
 import { consumePasskeyAssertion } from "@/lib/passkey-step-up";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { isValidUuid } from "@/lib/read/ids";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ const OWNER_ACCESS_RATE_WINDOW_MS = 60_000;
  * 仅已登录所有者 + 通行密钥 step-up（action=set_agent_dashboard_access）；
  * agent Bearer 令牌不可调用（本路由只认会话 cookie）。
  *
- * Order: same-origin → session → rate limit → zod → binding → whitelist
+ * Order: same-origin → session → uuid → rate limit → zod → binding → whitelist
  * (before consuming the challenge) → passkey → RPC → audit.
  */
 export async function PUT(request: Request, context: RouteContext) {
@@ -42,20 +42,22 @@ export async function PUT(request: Request, context: RouteContext) {
     return jsonError(session.status, session.error);
   }
 
-  const rate = checkRateLimit(
+  const { id: agentId } = await context.params;
+  if (!isValidUuid(agentId)) {
+    return jsonError(404, "agent not found");
+  }
+
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `owner-agent-dashboard-access:${clientIp(request)}`,
     OWNER_ACCESS_RATE_LIMIT,
-    OWNER_ACCESS_RATE_WINDOW_MS,
+    Math.floor(OWNER_ACCESS_RATE_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return jsonError(429, "rate limit exceeded", {
       retryAfterSeconds: rate.retryAfterSeconds,
     });
-  }
-
-  const { id: agentId } = await context.params;
-  if (!isValidUuid(agentId)) {
-    return jsonError(404, "agent not found");
   }
 
   let body: unknown;
@@ -81,7 +83,7 @@ export async function PUT(request: Request, context: RouteContext) {
     return jsonError(400, "invalid binding");
   }
 
-  const supabase = getServiceClient();
+  
 
   // Whitelist + agent checks MUST run before consuming the passkey challenge.
   const validated = await validateAgentDashboardAccessCategories(supabase, {

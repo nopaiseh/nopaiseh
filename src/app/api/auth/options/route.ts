@@ -172,6 +172,14 @@ export async function POST(request: Request) {
       ? computeCategoriesHash(categories ?? [])
       : undefined;
 
+  const revokePrevious =
+    parsed.data.action === "issue_agent_token"
+      ? Boolean(
+          (parsed.data as { revoke_previous?: boolean }).revoke_previous ??
+            true,
+        )
+      : undefined;
+
   const binding = await createAgentTokenStepUpBinding({
     challengeId: challengeRow.id,
     action: parsed.data.action,
@@ -184,6 +192,7 @@ export async function POST(request: Request) {
       "bot_id" in parsed.data
         ? ((parsed.data as { bot_id?: string | null }).bot_id ?? null)
         : undefined,
+    revokePrevious,
   });
 
   return jsonOk({

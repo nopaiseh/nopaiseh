@@ -13,6 +13,7 @@ import {
   touchSessionToken,
   verifySessionToken,
 } from "@/lib/session";
+import { isSessionJtiRevoked } from "@/lib/session-revocation";
 import { isSessionSecretConfigured } from "@/lib/env";
 
 function clearSessionCookie(res: NextResponse): void {
@@ -167,11 +168,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Revocation check once before treat-as-authenticated / sliding renew:
+  // a logged-out jti must never be reused or renewed.
+  if (session?.jti && (await isSessionJtiRevoked(session.jti))) {
+    session = null;
+  }
+
   if (!session) {
     const unauthorized = pathname.startsWith("/api/")
       ? NextResponse.json({ error: "unauthorized" }, { status: 401 })
       : NextResponse.redirect(new URL("/login", request.url));
-    // 过期/无效会话：清掉 cookie，避免浏览器一直带着死 token
+    // 过期/无效/已吊销会话：清掉 cookie，避免浏览器一直带着死 token
     if (token) {
       clearSessionCookie(unauthorized);
     }

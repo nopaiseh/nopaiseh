@@ -102,8 +102,19 @@ describe("PUT /api/owner/agents/:id/dashboard-access", () => {
           throw new Error(`unexpected ${table}`);
         },
         rpc: async (name: string, args: Record<string, unknown>) => {
+
+          if (name === "rate_limit_check") {
+
+            return {
+            data: { allowed: true, remaining: 19, retry_after_seconds: 60 },
+            error: null,
+          };
+
+          }
+
           expect(name).toBe("set_agent_dashboard_access");
-          rpcCapture.args = args;
+
+                  rpcCapture.args = args;
           if (opts.rpcError) {
             return { data: null, error: opts.rpcError };
           }

@@ -4,7 +4,7 @@ import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
 import type { DashboardSectionRow } from "@/lib/dashboard/types";
 import { assertAgentTokenIsCategoryWriter } from "@/lib/dashboard/writers";
 import { dashboardInvalidPayloadResponse } from "@/lib/dashboard/write-errors";
-import { jsonError, jsonOk } from "@/lib/http";
+import { clientIp, jsonError, jsonOk } from "@/lib/http";
 import { isValidUuid } from "@/lib/read/ids";
 import { getServiceClient } from "@/lib/supabase/server";
 import { patchDashboardSectionSchema } from "@/lib/validation";
@@ -19,6 +19,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

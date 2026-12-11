@@ -1,7 +1,7 @@
 import { resolveAgentFromRequest } from "@/lib/agent-service";
 import { annotateInvalidated } from "@/lib/content-hash";
 import { decryptItemsSensitiveFields } from "@/lib/crypto/fields";
-import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { itemHasFinalDecision } from "@/lib/items-logic";
 import { getServiceClient } from "@/lib/supabase/server";
 import {
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

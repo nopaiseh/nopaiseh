@@ -18,6 +18,9 @@ describe("GET/POST /api/auth/session", () => {
     vi.resetModules();
     process.env.SESSION_SECRET = SECRET;
     process.env.WEBAUTHN_ORIGINS = ORIGIN;
+    vi.doMock("@/lib/session-revocation", () => ({
+      isSessionJtiRevoked: async () => false,
+    }));
   });
 
   function mockCookies(token: string | undefined) {

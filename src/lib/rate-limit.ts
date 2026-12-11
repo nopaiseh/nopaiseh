@@ -1,8 +1,8 @@
 /**
- * 简易**进程内**内存限流（兜底 + agent:invalid 预检）。
+ * 简易**进程内**内存限流（RPC 不可用时的兜底）。
  *
- * 姐妹 Bearer 鉴权主路径已走库表 + `rate_limit_check` RPC（跨实例）。
- * 本 Map 在 RPC 不可用时回退使用，并对 `agent:invalid` 做查表前预检；
+ * 姐妹 Bearer 鉴权与 owner/register 写路径主路径走库表 + `rate_limit_check`
+ *（见 `db-rate-limit` / `agent-service`）。本 Map 在 RPC 失败时回退使用；
  * 多实例 / 冷启动仍各自计数。登录与 register/options 另有专用 DB 限流。
  */
 

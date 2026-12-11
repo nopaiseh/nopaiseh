@@ -9,7 +9,6 @@ import {
 import { hashAgentToken } from "@/lib/crypto";
 import {
   checkRateLimit,
-  peekRateLimit,
   type RateLimitResult,
 } from "@/lib/rate-limit";
 
@@ -18,8 +17,8 @@ export const AGENT_RATE_LIMIT_PER_MINUTE = 60;
 export const AGENT_RATE_WINDOW_SECONDS = 60;
 export const AGENT_RATE_LIMIT_PER_DAY = 1000;
 export const AGENT_RATE_DAY_WINDOW_SECONDS = 86_400;
-/** Shared bucket for unknown / revoked / otherwise invalid bearer tokens. */
-export const AGENT_INVALID_RATE_KEY = "agent:invalid";
+/** Prefix for unknown / revoked / otherwise invalid bearer tokens (IP-scoped). */
+export const AGENT_INVALID_RATE_KEY_PREFIX = "agent:invalid";
 
 const AGENT_RATE_RPC_TIMEOUT_MS = 1500;
 
@@ -66,18 +65,24 @@ function fallbackInProcess(key: string): RateLimitResult {
   );
 }
 
-function peekInvalidMemory(now: number = Date.now()): RateLimitResult {
-  return peekRateLimit(
-    AGENT_INVALID_RATE_KEY,
-    AGENT_RATE_LIMIT_PER_MINUTE,
-    AGENT_RATE_WINDOW_SECONDS * 1000,
-    now,
-  );
+/** Sanitize client IP for use as a rate-limit bucket segment. */
+export function sanitizeRateLimitIp(ip: string | undefined | null): string {
+  const raw = (ip ?? "unknown").trim() || "unknown";
+  // Keep bucket keys compact and free of separators we use elsewhere.
+  return raw.replace(/[^a-zA-Z0-9:._-]/g, "_").slice(0, 128);
 }
 
-function bumpInvalidMemory(now: number = Date.now()): RateLimitResult {
+/** Per-caller invalid-token bucket (never a shared global invalid key). */
+export function agentInvalidRateKey(clientIp?: string | null): string {
+  return `${AGENT_INVALID_RATE_KEY_PREFIX}:${sanitizeRateLimitIp(clientIp)}`;
+}
+
+function bumpInvalidMemory(
+  key: string,
+  now: number = Date.now(),
+): RateLimitResult {
   return checkRateLimit(
-    AGENT_INVALID_RATE_KEY,
+    key,
     AGENT_RATE_LIMIT_PER_MINUTE,
     AGENT_RATE_WINDOW_SECONDS * 1000,
     now,
@@ -90,21 +95,6 @@ function pruneRecentlyValid(now: number): void {
       recentlyValidHashes.delete(hash);
     }
   }
-}
-
-function isRecentlyValidHash(tokenHash: string, now: number = Date.now()): boolean {
-  const expiresAt = recentlyValidHashes.get(tokenHash);
-  if (expiresAt === undefined) {
-    return false;
-  }
-  if (expiresAt <= now) {
-    recentlyValidHashes.delete(tokenHash);
-    return false;
-  }
-  // Touch LRU order without extending TTL.
-  recentlyValidHashes.delete(tokenHash);
-  recentlyValidHashes.set(tokenHash, expiresAt);
-  return true;
 }
 
 function rememberRecentlyValidHash(
@@ -216,6 +206,7 @@ async function checkAgentRateLimit(
 export async function resolveAgentFromRequest(
   supabase: SupabaseClient,
   authorizationHeader: string | null,
+  clientIp?: string | null,
 ): Promise<
   | { ok: true; agent: AuthenticatedAgent }
   | { ok: false; status: number; error: string; retryAfterSeconds?: number }
@@ -227,24 +218,11 @@ export async function resolveAgentFromRequest(
 
   const tokenHash = hashAgentToken(raw);
   const now = Date.now();
+  const invalidKey = agentInvalidRateKey(clientIp);
 
-  // In-process precheck: avoid agent_tokens + RPC when the local invalid
-  // bucket is already exhausted. Recently-validated hashes on this instance
-  // skip only this precheck (lookup / revoke / per-token limits still run).
-  if (!isRecentlyValidHash(tokenHash, now)) {
-    const peeked = peekInvalidMemory(now);
-    if (!peeked.allowed) {
-      return {
-        ok: false,
-        status: 429,
-        error: "rate limit exceeded",
-        retryAfterSeconds: peeked.retryAfterSeconds,
-      };
-    }
-  }
-
-  // One token-table lookup before rate limiting (avoids per-hash bucket explosion
-  // from invalid / scanned tokens). Join agents so archived owners are rejected.
+  // Token-table lookup first: a flood of invalid tokens from one IP must not
+  // 429 a legitimate agent before its row is read. Invalid callers are then
+  // bucketed per IP (never a shared global invalid key).
   const { data, error } = await supabase
     .from("agent_tokens")
     .select("id, agent_id, token_hash, revoked_at, agents!inner(archived_at)")
@@ -287,15 +265,11 @@ export async function resolveAgentFromRequest(
 
   if (!agent) {
     forgetRecentlyValidHash(tokenHash);
-    // Always bump the local invalid bucket (feeds the next request's precheck),
-    // in addition to the DB RPC. Pass the bump result as RPC fallback so we
-    // do not double-increment the same in-process key.
-    const memoryRate = bumpInvalidMemory(now);
-    const rate = await checkAgentRateLimit(
-      supabase,
-      AGENT_INVALID_RATE_KEY,
-      memoryRate,
-    );
+    // Always bump the local per-IP invalid bucket (feeds the next request's
+    // precheck), in addition to the DB RPC. Pass the bump result as RPC
+    // fallback so we do not double-increment the same in-process key.
+    const memoryRate = bumpInvalidMemory(invalidKey, now);
+    const rate = await checkAgentRateLimit(supabase, invalidKey, memoryRate);
     if (!rate.allowed) {
       return {
         ok: false,

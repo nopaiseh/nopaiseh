@@ -368,7 +368,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     });
     expect(rpcCalls.length).toBeGreaterThan(0);
     for (const call of rpcCalls) {
-      expect(call.args.p_key).toMatch(/^agent:invalid:(?:1m|1d)$/);
+      expect(call.args.p_key).toMatch(/^agent:invalid:unknown:(?:1m|1d)$/);
       expect(call.args.p_key).not.toBe(`agent:${tokenHash}`);
     }
   });
@@ -401,14 +401,14 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       error: "invalid token",
     });
     expect(
-      rpcCalls.every((c) => /^agent:invalid:(?:1m|1d)$/.test(String(c.args.p_key))),
+      rpcCalls.every((c) => /^agent:invalid:unknown:(?:1m|1d)$/.test(String(c.args.p_key))),
     ).toBe(true);
     expect(
       rpcCalls.some((c) => c.args.p_key === `agent:${tokenHash}`),
     ).toBe(false);
   });
 
-  it("returns 429 when invalid tokens exceed the shared limit", async () => {
+  it("returns 429 when invalid tokens exceed the per-IP limit", async () => {
     const raw = generateAgentBearerToken();
     const { supabase, rpcCalls } = mockSupabase({
       rpcImpl: async () => ({
@@ -434,7 +434,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       error: "rate limit exceeded",
       retryAfterSeconds: 30,
     });
-    expect(rpcCalls[0]?.args.p_key).toBe("agent:invalid:1m");
+    expect(rpcCalls[0]?.args.p_key).toBe("agent:invalid:unknown:1m");
   });
 
   it("missing bearer returns 401 without touching the DB", async () => {
@@ -629,18 +629,25 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     expect(after.ok).toBe(true);
   });
 
-  it("precheck over the limit returns 429 with Retry-After and skips supabase", async () => {
+  it("buckets invalid tokens per client IP so one caller cannot throttle another", async () => {
     const {
       resolveAgentFromRequest,
-      AGENT_RATE_LIMIT_PER_MINUTE,
+      agentInvalidRateKey,
     } = await import("@/lib/agent-service");
 
-    // Exhaust the in-process invalid bucket via normal invalid path (DB still allows).
-    for (let i = 0; i < AGENT_RATE_LIMIT_PER_MINUTE; i += 1) {
+    const attackerIp = "203.0.113.10";
+    const legitIp = "198.51.100.20";
+
+    // Attacker IP is hard-denied by DB invalid bucket.
+    {
       const raw = generateAgentBearerToken();
-      const { supabase } = mockSupabase({
+      const { supabase, rpcCalls } = mockSupabase({
         rpcImpl: async () => ({
-          data: { allowed: true, remaining: 1, retry_after_seconds: 60 },
+          data: {
+            allowed: false,
+            remaining: 0,
+            retry_after_seconds: 30,
+          },
           error: null,
         }),
         tokenRow: null,
@@ -648,72 +655,56 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       const result = await resolveAgentFromRequest(
         supabase as never,
         `Bearer ${raw}`,
+        attackerIp,
       );
-      expect(result).toMatchObject({ ok: false, status: 401 });
+      expect(result).toEqual({
+        ok: false,
+        status: 429,
+        error: "rate limit exceeded",
+        retryAfterSeconds: 30,
+      });
+      expect(rpcCalls[0]?.args.p_key).toBe(
+        `${agentInvalidRateKey(attackerIp)}:1m`,
+      );
     }
 
-    const from = vi.fn();
-    const rpc = vi.fn();
-    const supabase = { from, rpc };
-    const blocked = await resolveAgentFromRequest(
-      supabase as never,
-      `Bearer ${generateAgentBearerToken()}`,
-    );
-
-    expect(blocked).toMatchObject({
-      ok: false,
-      status: 429,
-      error: "rate limit exceeded",
-    });
-    if (!blocked.ok) {
-      expect(blocked.retryAfterSeconds).toBeGreaterThanOrEqual(1);
-    }
-    expect(from).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("recently-valid hash bypasses precheck but still looks up the token", async () => {
-    const raw = generateAgentBearerToken();
-    const tokenHash = hashAgentToken(raw);
-    const {
-      resolveAgentFromRequest,
-      AGENT_RATE_LIMIT_PER_MINUTE,
-    } = await import("@/lib/agent-service");
-
-    // Prime recently-valid via a successful auth.
+    // Legitimate agent from another IP still authenticates (lookup first + own bucket).
     {
-      const { supabase } = mockSupabase({
+      const raw = generateAgentBearerToken();
+      const tokenHash = hashAgentToken(raw);
+      const { supabase, rpcCalls } = mockSupabase({
         rpcImpl: async () => ({
           data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
           error: null,
         }),
         tokenRow: {
           id: TOKEN_ID,
-        agent_id: AGENT_ID,
+          agent_id: AGENT_ID,
           token_hash: tokenHash,
           revoked_at: null,
         },
       });
+      const result = await resolveAgentFromRequest(
+        supabase as never,
+        `Bearer ${raw}`,
+        legitIp,
+      );
+      expect(result.ok).toBe(true);
       expect(
-        (await resolveAgentFromRequest(supabase as never, `Bearer ${raw}`)).ok,
+        rpcCalls.some((c) => c.args.p_key === `agent:${tokenHash}:1m`),
+      ).toBe(true);
+      expect(
+        rpcCalls.every(
+          (c) =>
+            !String(c.args.p_key).startsWith(agentInvalidRateKey(attackerIp)),
+        ),
       ).toBe(true);
     }
+  });
 
-    // Exhaust local invalid bucket with other tokens.
-    for (let i = 0; i < AGENT_RATE_LIMIT_PER_MINUTE; i += 1) {
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 1, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: null,
-      });
-      await resolveAgentFromRequest(
-        supabase as never,
-        `Bearer ${generateAgentBearerToken()}`,
-      );
-    }
-
+  it("looks up the token table before applying the per-IP invalid bucket", async () => {
+    const raw = generateAgentBearerToken();
+    const tokenHash = hashAgentToken(raw);
     const lookups = { count: 0 };
     const { supabase, rpcCalls } = mockSupabase({
       rpcImpl: async () => ({
@@ -729,25 +720,24 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       trackLookups: lookups,
     });
 
+    const { resolveAgentFromRequest } = await import("@/lib/agent-service");
     const result = await resolveAgentFromRequest(
       supabase as never,
       `Bearer ${raw}`,
+      "203.0.113.99",
     );
     expect(result.ok).toBe(true);
     expect(lookups.count).toBe(1);
     expect(
       rpcCalls.some((c) => c.args.p_key === `agent:${tokenHash}:1m`),
-    ).toBe(
-      true,
-    );
+    ).toBe(true);
   });
 
-  it("revoked token in recently-valid still 401/429 and is removed from the set", async () => {
+  it("revoked token in recently-valid still 401 and is removed from the set", async () => {
     const raw = generateAgentBearerToken();
     const tokenHash = hashAgentToken(raw);
     const {
       resolveAgentFromRequest,
-      AGENT_RATE_LIMIT_PER_MINUTE,
       recentlyValidAgentHashCount,
     } = await import("@/lib/agent-service");
 
@@ -759,7 +749,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
         }),
         tokenRow: {
           id: TOKEN_ID,
-        agent_id: AGENT_ID,
+          agent_id: AGENT_ID,
           token_hash: tokenHash,
           revoked_at: null,
         },
@@ -770,7 +760,6 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       expect(recentlyValidAgentHashCount()).toBe(1);
     }
 
-    // Revoked: bypasses precheck, looks up, returns 401, leaves the set.
     {
       const lookups = { count: 0 };
       const { supabase, rpcCalls } = mockSupabase({
@@ -780,7 +769,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
         }),
         tokenRow: {
           id: TOKEN_ID,
-        agent_id: AGENT_ID,
+          agent_id: AGENT_ID,
           token_hash: tokenHash,
           revoked_at: "2026-01-01T00:00:00.000Z",
         },
@@ -798,36 +787,11 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       expect(lookups.count).toBe(1);
       expect(
         rpcCalls.every((c) =>
-          /^agent:invalid:(?:1m|1d)$/.test(String(c.args.p_key)),
+          /^agent:invalid:unknown:(?:1m|1d)$/.test(String(c.args.p_key)),
         ),
       ).toBe(true);
       expect(recentlyValidAgentHashCount()).toBe(0);
     }
-
-    // Fill invalid memory; former recently-valid hash must now hit precheck.
-    for (let i = 0; i < AGENT_RATE_LIMIT_PER_MINUTE; i += 1) {
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 1, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: null,
-      });
-      await resolveAgentFromRequest(
-        supabase as never,
-        `Bearer ${generateAgentBearerToken()}`,
-      );
-    }
-
-    const from = vi.fn();
-    const rpc = vi.fn();
-    const blocked = await resolveAgentFromRequest(
-      { from, rpc } as never,
-      `Bearer ${raw}`,
-    );
-    expect(blocked).toMatchObject({ ok: false, status: 429 });
-    expect(from).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("recently-valid TTL and cap evict entries", async () => {
@@ -837,7 +801,6 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       RECENTLY_VALID_MAX,
       RECENTLY_VALID_TTL_MS,
       recentlyValidAgentHashCount,
-      AGENT_RATE_LIMIT_PER_MINUTE,
     } = await import("@/lib/agent-service");
 
     const first = generateAgentBearerToken();
@@ -850,7 +813,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
         }),
         tokenRow: {
           id: TOKEN_ID,
-        agent_id: AGENT_ID,
+          agent_id: AGENT_ID,
           token_hash: firstHash,
           revoked_at: null,
         },
@@ -871,7 +834,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
         }),
         tokenRow: {
           id: TOKEN_ID,
-        agent_id: AGENT_ID,
+          agent_id: AGENT_ID,
           token_hash: tokenHash,
           revoked_at: null,
         },
@@ -882,33 +845,29 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     }
     expect(recentlyValidAgentHashCount()).toBe(RECENTLY_VALID_MAX);
 
-    // Cap dropped the oldest (first): with a full invalid bucket it hits precheck.
-    for (let i = 0; i < AGENT_RATE_LIMIT_PER_MINUTE; i += 1) {
+    // Cap dropped the oldest (first). A later auth still looks up + uses per-token bucket.
+    {
+      const lookups = { count: 0 };
       const { supabase } = mockSupabase({
         rpcImpl: async () => ({
-          data: { allowed: true, remaining: 1, retry_after_seconds: 60 },
+          data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
           error: null,
         }),
-        tokenRow: null,
+        tokenRow: {
+          id: TOKEN_ID,
+          agent_id: AGENT_ID,
+          token_hash: firstHash,
+          revoked_at: null,
+        },
+        trackLookups: lookups,
       });
-      await resolveAgentFromRequest(
-        supabase as never,
-        `Bearer ${generateAgentBearerToken()}`,
-      );
-    }
-    {
-      const from = vi.fn();
-      const rpc = vi.fn();
-      const blocked = await resolveAgentFromRequest(
-        { from, rpc } as never,
-        `Bearer ${first}`,
-      );
-      expect(blocked).toMatchObject({ ok: false, status: 429 });
-      expect(from).not.toHaveBeenCalled();
-      expect(rpc).not.toHaveBeenCalled();
+      expect(
+        (await resolveAgentFromRequest(supabase as never, `Bearer ${first}`))
+          .ok,
+      ).toBe(true);
+      expect(lookups.count).toBe(1);
     }
 
-    // TTL expiry: advancing past TTL also clears the 60s invalid window.
     vi.advanceTimersByTime(RECENTLY_VALID_TTL_MS + 1);
     const late = generateAgentBearerToken();
     const lateHash = hashAgentToken(late);
@@ -955,7 +914,7 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     });
     expect(lookups.count).toBe(1);
     expect(rpcCalls.length).toBeGreaterThan(0);
-    expect(rpcCalls[0]?.args.p_key).toBe("agent:invalid:1m");
+    expect(rpcCalls[0]?.args.p_key).toBe("agent:invalid:unknown:1m");
   });
 });
 

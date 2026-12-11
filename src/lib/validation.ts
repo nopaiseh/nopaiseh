@@ -165,6 +165,7 @@ export const stepUpOptionsSchema = z.union([
       action: z.literal("issue_agent_token"),
       agent_id: z.string().uuid(),
       categories: dashboardCategoriesInputSchema.optional().default([]),
+      revoke_previous: z.boolean().optional().default(true),
     })
     .strict(),
   z

@@ -7,7 +7,7 @@ import {
 } from "@/lib/dashboard/nric-guard";
 import { assertAgentTokenIsCategoryWriter } from "@/lib/dashboard/writers";
 import { dashboardInvalidPayloadResponse } from "@/lib/dashboard/write-errors";
-import { jsonError, jsonOk } from "@/lib/http";
+import { clientIp, jsonError, jsonOk } from "@/lib/http";
 import { getServiceClient } from "@/lib/supabase/server";
 import { createDashboardSectionSchema } from "@/lib/validation";
 import { requireRequest } from "@/lib/require-request";
@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

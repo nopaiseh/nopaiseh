@@ -4,7 +4,7 @@ import {
   encryptField,
   encryptNullableField,
 } from "@/lib/crypto/fields";
-import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { planAgentPatch } from "@/lib/items-logic";
 import {
   AGENT_ARCHIVED_MESSAGE,
@@ -31,6 +31,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

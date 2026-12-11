@@ -33,6 +33,11 @@ export interface AgentTokenStepUpBinding {
    * as claim bot_id (empty string when null).
    */
   botId?: string | null;
+  /**
+   * Whether issuing a token should revoke prior active tokens.
+   * Bound for issue_agent_token as claim revoke_previous ("true"|"false").
+   */
+  revokePrevious?: boolean;
 }
 
 /**
@@ -61,6 +66,9 @@ export async function createAgentTokenStepUpBinding(
   if (input.categoriesHash) claims.categories_hash = input.categoriesHash;
   if (input.botId !== undefined) {
     claims.bot_id = input.botId ?? "";
+  }
+  if (input.revokePrevious !== undefined) {
+    claims.revoke_previous = input.revokePrevious ? "true" : "false";
   }
 
   return new SignJWT(claims)
@@ -102,6 +110,8 @@ export async function verifyAgentTokenStepUpBinding(
     const categoriesHash = (payload as { categories_hash?: string })
       .categories_hash;
     const botId = (payload as { bot_id?: string }).bot_id;
+    const revokePrevious = (payload as { revoke_previous?: string })
+      .revoke_previous;
     if ((expected.agentId ?? undefined) !== (agentId ?? undefined)) {
       return false;
     }
@@ -119,6 +129,14 @@ export async function verifyAgentTokenStepUpBinding(
         return false;
       }
     } else if (botId !== undefined) {
+      return false;
+    }
+    if (expected.revokePrevious !== undefined) {
+      const expectedRevoke = expected.revokePrevious ? "true" : "false";
+      if ((revokePrevious ?? undefined) !== expectedRevoke) {
+        return false;
+      }
+    } else if (revokePrevious !== undefined) {
       return false;
     }
     return true;

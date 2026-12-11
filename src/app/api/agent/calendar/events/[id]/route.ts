@@ -7,7 +7,7 @@ import {
 import type { CalendarEventRow } from "@/lib/calendar/types";
 import { calendarWriteErrorResponse } from "@/lib/calendar/write-errors";
 import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
-import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { isValidUuid } from "@/lib/read/ids";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -22,6 +22,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {
@@ -100,6 +101,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

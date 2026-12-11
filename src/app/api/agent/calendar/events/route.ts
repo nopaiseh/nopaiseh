@@ -7,7 +7,7 @@ import {
 import type { CalendarEventRow } from "@/lib/calendar/types";
 import { calendarWriteErrorResponse } from "@/lib/calendar/write-errors";
 import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
-import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
 import { createCalendarEventSchema } from "@/lib/validation";
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

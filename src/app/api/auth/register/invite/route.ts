@@ -5,7 +5,7 @@ import { hashAgentToken } from "@/lib/crypto";
 import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/origin";
 import { consumePasskeyAssertion } from "@/lib/passkey-step-up";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { getServiceClient } from "@/lib/supabase/server";
 import { inviteSchema } from "@/lib/validation";
 import { requireRequest } from "@/lib/require-request";
@@ -30,10 +30,12 @@ export async function POST(request: Request) {
     return jsonError(session.status, session.error);
   }
 
-  const rate = checkRateLimit(
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `owner:register_invite:${clientIp(request)}`,
     INVITE_RATE_LIMIT,
-    INVITE_RATE_WINDOW_MS,
+    Math.floor(INVITE_RATE_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return jsonError(429, "rate limit exceeded", {
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
     return jsonError(400, "invalid step-up binding");
   }
 
-  const supabase = getServiceClient();
+  
   const stepUp = await consumePasskeyAssertion({
     supabase,
     challengeId: parsed.data.challenge_id,
