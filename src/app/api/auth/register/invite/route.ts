@@ -63,7 +63,6 @@ export async function POST(request: Request) {
     return jsonError(400, "invalid step-up binding");
   }
 
-  
   const stepUp = await consumePasskeyAssertion({
     supabase,
     challengeId: parsed.data.challenge_id,

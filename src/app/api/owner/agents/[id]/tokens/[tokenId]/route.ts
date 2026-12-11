@@ -72,7 +72,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
   }
 
-  
   const updated = await patchAgentTokenMeta(supabase, {
     agentId,
     tokenId,

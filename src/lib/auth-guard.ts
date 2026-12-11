@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { isSessionSecretConfigured } from "@/lib/env";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
-import { isSessionJtiRevoked } from "@/lib/session-revocation";
+import { checkSessionJtiRevocation } from "@/lib/session-revocation";
 
 /**
  * 页面/API 会话校验：只验证，不写 cookie（续期在 proxy）。
@@ -32,8 +32,18 @@ export async function requireSession(): Promise<
     return { ok: false, status: 401, error: "unauthorized" };
   }
 
-  if (session.jti && (await isSessionJtiRevoked(session.jti))) {
-    return { ok: false, status: 401, error: "unauthorized" };
+  if (session.jti) {
+    const revocation = await checkSessionJtiRevocation(session.jti);
+    if (revocation.status === "revoked") {
+      return { ok: false, status: 401, error: "unauthorized" };
+    }
+    // Fail closed for API/page guards when the lookup cannot be completed.
+    if (
+      revocation.status === "unavailable" &&
+      process.env.NODE_ENV === "production"
+    ) {
+      return { ok: false, status: 401, error: "unauthorized" };
+    }
   }
 
   return { ok: true };

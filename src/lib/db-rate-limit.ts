@@ -6,7 +6,7 @@ import {
   type RateLimitResult,
 } from "@/lib/rate-limit";
 
-const DB_RATE_RPC_TIMEOUT_MS = 1500;
+export const DB_RATE_RPC_TIMEOUT_MS = 1500;
 
 type DbRateLimitRow = {
   allowed?: boolean;
@@ -14,9 +14,13 @@ type DbRateLimitRow = {
   retry_after_seconds?: number;
 };
 
-function parseDbRateLimit(
+/**
+ * Parse `rate_limit_check` jsonb into a RateLimitResult.
+ * Shared by owner/register limiters and agent dual-window limiters.
+ */
+export function parseDbRateLimitResult(
   data: unknown,
-  windowSeconds: number,
+  fallbackRetryAfterSeconds: number,
 ): RateLimitResult | null {
   if (!data || typeof data !== "object") {
     return null;
@@ -35,20 +39,20 @@ function parseDbRateLimit(
       typeof row.retry_after_seconds === "number" &&
       Number.isFinite(row.retry_after_seconds)
         ? Math.max(1, Math.ceil(row.retry_after_seconds))
-        : windowSeconds,
+        : fallbackRetryAfterSeconds,
   };
 }
 
 /**
- * Cross-instance limiter via `rate_limit_check`.
- * On RPC failure or timeout, falls back to the in-process Map (never fail-open).
+ * Invoke `rate_limit_check` with a timeout.
+ * Returns `"error"` on RPC failure / timeout / unexpected shape (never throws).
  */
-export async function checkDbRateLimit(
+export async function invokeRateLimitCheck(
   supabase: SupabaseClient,
   key: string,
   limit: number,
   windowSeconds: number,
-): Promise<RateLimitResult> {
+): Promise<RateLimitResult | "error"> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), DB_RATE_RPC_TIMEOUT_MS);
   try {
@@ -68,25 +72,37 @@ export async function checkDbRateLimit(
         ? await builder.abortSignal(ac.signal)
         : await builder;
     if (error) {
-      console.warn(
-        "rate_limit_check rpc unavailable; falling back to in-process limiter",
-      );
-      return checkRateLimit(key, limit, windowSeconds * 1000);
+      return "error";
     }
-    const parsed = parseDbRateLimit(data, windowSeconds);
-    if (!parsed) {
-      console.warn(
-        "rate_limit_check rpc returned unexpected shape; falling back to in-process limiter",
-      );
-      return checkRateLimit(key, limit, windowSeconds * 1000);
-    }
-    return parsed;
+    return parseDbRateLimitResult(data, windowSeconds) ?? "error";
   } catch {
+    return "error";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Cross-instance limiter via `rate_limit_check`.
+ * On RPC failure or timeout, falls back to the in-process Map (never fail-open).
+ */
+export async function checkDbRateLimit(
+  supabase: SupabaseClient,
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitResult> {
+  const result = await invokeRateLimitCheck(
+    supabase,
+    key,
+    limit,
+    windowSeconds,
+  );
+  if (result === "error") {
     console.warn(
       "rate_limit_check rpc unavailable; falling back to in-process limiter",
     );
     return checkRateLimit(key, limit, windowSeconds * 1000);
-  } finally {
-    clearTimeout(timer);
   }
+  return result;
 }

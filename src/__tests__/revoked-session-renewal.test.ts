@@ -29,9 +29,14 @@ describe("revoked session must never renew", () => {
     }));
   }
 
-  function mockRevoked(revoked: boolean) {
+  function mockRevocation(
+    status: "active" | "revoked" | "unavailable",
+  ) {
     vi.doMock("@/lib/session-revocation", () => ({
-      isSessionJtiRevoked: async () => revoked,
+      checkSessionJtiRevocation: async () => ({ status }),
+      isSessionJtiRevoked: async () => status === "revoked",
+      invalidateSessionJtiCache: () => {},
+      resetSessionJtiCache: () => {},
     }));
   }
 
@@ -41,7 +46,7 @@ describe("revoked session must never renew", () => {
     expect(typeof jti).toBe("string");
 
     mockCookies(token);
-    mockRevoked(true);
+    mockRevocation("revoked");
     vi.doMock("@/lib/require-request", () => ({
       requireRequest: async () => {},
     }));
@@ -65,7 +70,7 @@ describe("revoked session must never renew", () => {
   it("GET /api/auth/session rejects a revoked jti", async () => {
     const token = await createSessionToken();
     mockCookies(token);
-    mockRevoked(true);
+    mockRevocation("revoked");
     vi.doMock("@/lib/require-request", () => ({
       requireRequest: async () => {},
     }));
@@ -84,7 +89,7 @@ describe("revoked session must never renew", () => {
     const token = await createSessionToken();
     expect(await verifySessionToken(token)).not.toBeNull();
 
-    mockRevoked(true);
+    mockRevocation("revoked");
     const { proxy } = await import("@/proxy");
     const nextRequest = {
       nextUrl: new URL("http://localhost/pending"),
@@ -111,7 +116,7 @@ describe("revoked session must never renew", () => {
 
   it("proxy still renews a live (non-revoked) session", async () => {
     const token = await createSessionToken();
-    mockRevoked(false);
+    mockRevocation("active");
     const { proxy } = await import("@/proxy");
     const nextRequest = {
       nextUrl: new URL("http://localhost/pending"),
@@ -130,5 +135,30 @@ describe("revoked session must never renew", () => {
       setCookie.some((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`)) ||
         Boolean(res.headers.get("set-cookie")?.includes(SESSION_COOKIE_NAME)),
     ).toBe(true);
+  });
+
+  it("proxy skips renewal on revocation check failure without clearing the cookie", async () => {
+    const token = await createSessionToken();
+    mockRevocation("unavailable");
+    const { proxy } = await import("@/proxy");
+    const nextRequest = {
+      nextUrl: new URL("http://localhost/pending"),
+      cookies: {
+        get: (name: string) =>
+          name === SESSION_COOKIE_NAME ? { value: token } : undefined,
+      },
+      url: "http://localhost/pending",
+      headers: new Headers(),
+    } as unknown as import("next/server").NextRequest;
+
+    const res = await proxy(nextRequest);
+    // Request is allowed through (not logged out on a DB blip)...
+    expect(res.status).toBe(200);
+    // ...but the session cookie must not be cleared or renewed.
+    const setCookie = res.headers.getSetCookie?.() ?? [];
+    expect(
+      setCookie.some((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`)) ||
+        Boolean(res.headers.get("set-cookie")?.includes(SESSION_COOKIE_NAME)),
+    ).toBe(false);
   });
 });

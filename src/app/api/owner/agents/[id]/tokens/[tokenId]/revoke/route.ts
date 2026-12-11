@@ -74,7 +74,6 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(400, "invalid binding");
   }
 
-  
   const passkey = await consumePasskeyAssertion({
     supabase,
     challengeId: parsed.data.challenge_id,

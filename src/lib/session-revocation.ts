@@ -2,13 +2,60 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase/server";
 
+/** Positive ("not revoked") cache TTL — short so logout stays effective soon. */
+export const SESSION_NOT_REVOKED_CACHE_TTL_MS = 45_000;
+
+export type SessionRevocationCheck =
+  | { status: "active" }
+  | { status: "revoked" }
+  | { status: "unavailable" };
+
+/** jti → expiresAt for confirmed-active sessions on this instance only. */
+const notRevokedUntil = new Map<string, number>();
+
+function pruneNotRevokedCache(now: number): void {
+  for (const [jti, expiresAt] of notRevokedUntil) {
+    if (expiresAt <= now) {
+      notRevokedUntil.delete(jti);
+    }
+  }
+}
+
+function rememberNotRevoked(jti: string, now: number = Date.now()): void {
+  pruneNotRevokedCache(now);
+  notRevokedUntil.set(jti, now + SESSION_NOT_REVOKED_CACHE_TTL_MS);
+}
+
+/** Drop a cached active entry (logout / confirmed revoke on this instance). */
+export function invalidateSessionJtiCache(jti: string): void {
+  notRevokedUntil.delete(jti);
+}
+
+/** 测试用：清空本实例 not-revoked 缓存。 */
+export function resetSessionJtiCache(): void {
+  notRevokedUntil.clear();
+}
+
 /**
- * Whether this session jti was recorded at logout (or equivalent revoke).
- * Used by requireSession and by proxy before sliding renewal.
+ * Revocation lookup for session jti.
+ * - `active`: confirmed not in revoked_sessions (may be served from short TTL cache)
+ * - `revoked`: confirmed present in revoked_sessions (never cached as active)
+ * - `unavailable`: DB/table error — callers must not treat this as logout
  */
-export async function isSessionJtiRevoked(jti: string): Promise<boolean> {
+export async function checkSessionJtiRevocation(
+  jti: string,
+  now: number = Date.now(),
+): Promise<SessionRevocationCheck> {
+  const cachedUntil = notRevokedUntil.get(jti);
+  if (cachedUntil !== undefined) {
+    if (cachedUntil > now) {
+      return { status: "active" };
+    }
+    notRevokedUntil.delete(jti);
+  }
+
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return false;
+    return { status: "active" };
   }
   try {
     const supabase = getServiceClient();
@@ -27,13 +74,32 @@ export async function isSessionJtiRevoked(jti: string): Promise<boolean> {
           "[auth] revoked_sessions table missing; skipping revocation check until migration applies",
           { code },
         );
-        return false;
+        rememberNotRevoked(jti, now);
+        return { status: "active" };
       }
-      // Fail closed on other DB errors in production runtime.
-      return process.env.NODE_ENV === "production";
+      console.error("[auth] revoked_sessions lookup failed", { code });
+      return { status: "unavailable" };
     }
-    return Boolean(data);
-  } catch {
-    return process.env.NODE_ENV === "production";
+    if (data) {
+      invalidateSessionJtiCache(jti);
+      return { status: "revoked" };
+    }
+    rememberNotRevoked(jti, now);
+    return { status: "active" };
+  } catch (err) {
+    console.error("[auth] revoked_sessions lookup threw", {
+      name: err instanceof Error ? err.name : "unknown",
+    });
+    return { status: "unavailable" };
   }
+}
+
+/**
+ * True only when the jti is confirmed revoked.
+ * DB blips return false — callers that need fail-closed should use
+ * {@link checkSessionJtiRevocation} and handle `unavailable` themselves.
+ */
+export async function isSessionJtiRevoked(jti: string): Promise<boolean> {
+  const check = await checkSessionJtiRevocation(jti);
+  return check.status === "revoked";
 }

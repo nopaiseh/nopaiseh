@@ -173,12 +173,7 @@ export async function POST(request: Request) {
       : undefined;
 
   const revokePrevious =
-    parsed.data.action === "issue_agent_token"
-      ? Boolean(
-          (parsed.data as { revoke_previous?: boolean }).revoke_previous ??
-            true,
-        )
-      : undefined;
+    parsed.data.action === "issue_agent_token" ? true : undefined;
 
   const binding = await createAgentTokenStepUpBinding({
     challengeId: challengeRow.id,

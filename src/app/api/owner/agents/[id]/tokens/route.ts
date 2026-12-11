@@ -84,9 +84,11 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(passkey.status, passkey.error);
   }
 
+  // Schema + binding require revoke_previous === true; the DB RPC always
+  // rotates prior active tokens regardless of p_revoke_previous.
   const issued = await issueAgentToken(supabase, {
     agentId,
-    revokePrevious: parsed.data.revoke_previous,
+    revokePrevious: true,
     categories: parsed.data.categories,
   });
   if (!issued.ok) {

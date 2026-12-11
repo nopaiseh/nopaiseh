@@ -15,7 +15,10 @@ describe("unauthenticated access / proxy hardening", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.doMock("@/lib/session-revocation", () => ({
+      checkSessionJtiRevocation: async () => ({ status: "active" }),
       isSessionJtiRevoked: async () => false,
+      invalidateSessionJtiCache: () => {},
+      resetSessionJtiCache: () => {},
     }));
   });
 

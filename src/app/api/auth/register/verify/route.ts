@@ -43,8 +43,6 @@ export async function POST(request: Request) {
     return jsonError(400, "invalid body");
   }
 
-  
-
   const { data: preview } = await supabase
     .from("webauthn_challenges")
     .select("*")

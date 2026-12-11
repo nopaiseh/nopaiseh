@@ -77,7 +77,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
   }
 
-  
   const gated =
     parsed.data.bot_id !== undefined || parsed.data.archived !== undefined;
 

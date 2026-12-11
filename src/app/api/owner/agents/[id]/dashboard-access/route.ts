@@ -83,8 +83,6 @@ export async function PUT(request: Request, context: RouteContext) {
     return jsonError(400, "invalid binding");
   }
 
-  
-
   // Whitelist + agent checks MUST run before consuming the passkey challenge.
   const validated = await validateAgentDashboardAccessCategories(supabase, {
     agentId,

@@ -165,7 +165,8 @@ export const stepUpOptionsSchema = z.union([
       action: z.literal("issue_agent_token"),
       agent_id: z.string().uuid(),
       categories: dashboardCategoriesInputSchema.optional().default([]),
-      revoke_previous: z.boolean().optional().default(true),
+      /** DB always rotates prior tokens; only `true` is accepted. */
+      revoke_previous: z.literal(true),
     })
     .strict(),
   z
@@ -352,7 +353,12 @@ export const issueAgentTokenSchema = z
     assertion: webauthnCredentialPayloadSchema,
     challenge_id: z.string().uuid(),
     binding: z.string().min(1).max(4096),
-    revoke_previous: z.boolean().optional().default(true),
+    /**
+     * Must be `true`. The DB `issue_agent_token_with_dashboards` RPC always
+     * rotates any prior active token (`p_revoke_previous` is ignored for
+     * compat); the step-up binding still includes this flag.
+     */
+    revoke_previous: z.literal(true),
     categories: dashboardCategoriesInputSchema.optional().default([]),
   })
   .strict();

@@ -208,10 +208,6 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     // Reset the same module graph resolveAgentFromRequest will import.
     const rateLimit = await import("@/lib/rate-limit");
     rateLimit.resetRateLimits();
-    const { resetRecentlyValidAgentHashes } = await import(
-      "@/lib/agent-service"
-    );
-    resetRecentlyValidAgentHashes();
   });
 
   afterEach(() => {
@@ -702,7 +698,46 @@ describe("resolveAgentFromRequest DB rate limit", () => {
     }
   });
 
-  it("looks up the token table before applying the per-IP invalid bucket", async () => {
+  it("per-IP precheck skips token lookup when the local invalid bucket is exhausted", async () => {
+    const {
+      resolveAgentFromRequest,
+      AGENT_RATE_LIMIT_PER_MINUTE,
+      agentInvalidRateKey,
+    } = await import("@/lib/agent-service");
+
+    const ip = "203.0.113.50";
+    for (let i = 0; i < AGENT_RATE_LIMIT_PER_MINUTE; i += 1) {
+      const { supabase } = mockSupabase({
+        rpcImpl: async () => ({
+          data: { allowed: true, remaining: 1, retry_after_seconds: 60 },
+          error: null,
+        }),
+        tokenRow: null,
+      });
+      const result = await resolveAgentFromRequest(
+        supabase as never,
+        `Bearer ${generateAgentBearerToken()}`,
+        ip,
+      );
+      expect(result).toMatchObject({ ok: false, status: 401 });
+    }
+
+    const from = vi.fn();
+    const rpc = vi.fn();
+    const blocked = await resolveAgentFromRequest(
+      { from, rpc } as never,
+      `Bearer ${generateAgentBearerToken()}`,
+      ip,
+    );
+    expect(blocked).toMatchObject({
+      ok: false,
+      status: 429,
+      error: "rate limit exceeded",
+    });
+    expect(from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+
+    // A different IP still reaches the token table.
     const raw = generateAgentBearerToken();
     const tokenHash = hashAgentToken(raw);
     const lookups = { count: 0 };
@@ -719,177 +754,39 @@ describe("resolveAgentFromRequest DB rate limit", () => {
       },
       trackLookups: lookups,
     });
-
-    const { resolveAgentFromRequest } = await import("@/lib/agent-service");
-    const result = await resolveAgentFromRequest(
+    const ok = await resolveAgentFromRequest(
       supabase as never,
       `Bearer ${raw}`,
-      "203.0.113.99",
+      "198.51.100.77",
     );
-    expect(result.ok).toBe(true);
+    expect(ok.ok).toBe(true);
     expect(lookups.count).toBe(1);
     expect(
-      rpcCalls.some((c) => c.args.p_key === `agent:${tokenHash}:1m`),
+      rpcCalls.every(
+        (c) => !String(c.args.p_key).startsWith(agentInvalidRateKey(ip)),
+      ),
     ).toBe(true);
   });
 
-  it("revoked token in recently-valid still 401 and is removed from the set", async () => {
-    const raw = generateAgentBearerToken();
-    const tokenHash = hashAgentToken(raw);
-    const {
-      resolveAgentFromRequest,
-      recentlyValidAgentHashCount,
-    } = await import("@/lib/agent-service");
-
-    {
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: {
-          id: TOKEN_ID,
-          agent_id: AGENT_ID,
-          token_hash: tokenHash,
-          revoked_at: null,
-        },
-      });
-      expect(
-        (await resolveAgentFromRequest(supabase as never, `Bearer ${raw}`)).ok,
-      ).toBe(true);
-      expect(recentlyValidAgentHashCount()).toBe(1);
-    }
-
-    {
-      const lookups = { count: 0 };
-      const { supabase, rpcCalls } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 50, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: {
-          id: TOKEN_ID,
-          agent_id: AGENT_ID,
-          token_hash: tokenHash,
-          revoked_at: "2026-01-01T00:00:00.000Z",
-        },
-        trackLookups: lookups,
-      });
-      const result = await resolveAgentFromRequest(
-        supabase as never,
-        `Bearer ${raw}`,
-      );
-      expect(result).toEqual({
-        ok: false,
-        status: 401,
-        error: "invalid token",
-      });
-      expect(lookups.count).toBe(1);
-      expect(
-        rpcCalls.every((c) =>
-          /^agent:invalid:unknown:(?:1m|1d)$/.test(String(c.args.p_key)),
-        ),
-      ).toBe(true);
-      expect(recentlyValidAgentHashCount()).toBe(0);
-    }
+  it("buckets IPv6 addresses by /64", async () => {
+    const { sanitizeRateLimitIp, agentInvalidRateKey } = await import(
+      "@/lib/agent-service"
+    );
+    expect(sanitizeRateLimitIp("2001:db8:abcd:0012:0:0:0:1")).toBe(
+      "2001:0db8:abcd:0012/64",
+    );
+    expect(sanitizeRateLimitIp("2001:db8:abcd:12::9")).toBe(
+      "2001:0db8:abcd:0012/64",
+    );
+    expect(agentInvalidRateKey("2001:db8:abcd:12::1")).toBe(
+      agentInvalidRateKey("2001:db8:abcd:12:ffff::2"),
+    );
+    expect(agentInvalidRateKey("2001:db8:abcd:12::1")).not.toBe(
+      agentInvalidRateKey("2001:db8:abcd:13::1"),
+    );
   });
 
-  it("recently-valid TTL and cap evict entries", async () => {
-    vi.useFakeTimers();
-    const {
-      resolveAgentFromRequest,
-      RECENTLY_VALID_MAX,
-      RECENTLY_VALID_TTL_MS,
-      recentlyValidAgentHashCount,
-    } = await import("@/lib/agent-service");
-
-    const first = generateAgentBearerToken();
-    const firstHash = hashAgentToken(first);
-    {
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: {
-          id: TOKEN_ID,
-          agent_id: AGENT_ID,
-          token_hash: firstHash,
-          revoked_at: null,
-        },
-      });
-      expect(
-        (await resolveAgentFromRequest(supabase as never, `Bearer ${first}`))
-          .ok,
-      ).toBe(true);
-    }
-
-    for (let i = 0; i < RECENTLY_VALID_MAX; i += 1) {
-      const raw = generateAgentBearerToken();
-      const tokenHash = hashAgentToken(raw);
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: {
-          id: TOKEN_ID,
-          agent_id: AGENT_ID,
-          token_hash: tokenHash,
-          revoked_at: null,
-        },
-      });
-      expect(
-        (await resolveAgentFromRequest(supabase as never, `Bearer ${raw}`)).ok,
-      ).toBe(true);
-    }
-    expect(recentlyValidAgentHashCount()).toBe(RECENTLY_VALID_MAX);
-
-    // Cap dropped the oldest (first). A later auth still looks up + uses per-token bucket.
-    {
-      const lookups = { count: 0 };
-      const { supabase } = mockSupabase({
-        rpcImpl: async () => ({
-          data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
-          error: null,
-        }),
-        tokenRow: {
-          id: TOKEN_ID,
-          agent_id: AGENT_ID,
-          token_hash: firstHash,
-          revoked_at: null,
-        },
-        trackLookups: lookups,
-      });
-      expect(
-        (await resolveAgentFromRequest(supabase as never, `Bearer ${first}`))
-          .ok,
-      ).toBe(true);
-      expect(lookups.count).toBe(1);
-    }
-
-    vi.advanceTimersByTime(RECENTLY_VALID_TTL_MS + 1);
-    const late = generateAgentBearerToken();
-    const lateHash = hashAgentToken(late);
-    const { supabase } = mockSupabase({
-      rpcImpl: async () => ({
-        data: { allowed: true, remaining: 59, retry_after_seconds: 60 },
-        error: null,
-      }),
-      tokenRow: {
-        id: TOKEN_ID,
-        agent_id: AGENT_ID,
-        token_hash: lateHash,
-        revoked_at: null,
-      },
-    });
-    expect(
-      (await resolveAgentFromRequest(supabase as never, `Bearer ${late}`)).ok,
-    ).toBe(true);
-    expect(recentlyValidAgentHashCount()).toBe(1);
-  });
-
-  it("under the invalid memory limit behaviour is unchanged (lookup + RPC + 401)", async () => {
+  it("under the invalid memory limit behaviour still does lookup + RPC + 401", async () => {
     const raw = generateAgentBearerToken();
     const lookups = { count: 0 };
     const { supabase, rpcCalls } = mockSupabase({
