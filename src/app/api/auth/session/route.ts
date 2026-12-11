@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   }
 
   // Revocation-aware gate: a logged-out / revoked session must never renew.
-  const gate = await requireSession();
+  const gate = await requireSession({ freshRevocation: true });
   if (!gate.ok) {
     return jsonError(gate.status, gate.error);
   }

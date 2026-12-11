@@ -4,7 +4,12 @@ import { containsSingaporeNricOrFin } from "@/lib/dashboard/nric-guard";
 import type { DashboardSectionRow } from "@/lib/dashboard/types";
 import { assertAgentTokenIsCategoryWriter } from "@/lib/dashboard/writers";
 import { dashboardInvalidPayloadResponse } from "@/lib/dashboard/write-errors";
-import { clientIp, jsonError, jsonOk } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
+import {
+  isPgConflict,
+  isPgForbidden,
+  isPgNotFound,
+} from "@/lib/pg-errors";
 import { isValidUuid } from "@/lib/read/ids";
 import { getServiceClient } from "@/lib/supabase/server";
 import { patchDashboardSectionSchema } from "@/lib/validation";
@@ -107,30 +112,41 @@ export async function PATCH(request: Request, context: RouteContext) {
     return jsonError(planned.status, planned.error);
   }
 
-  const patch: Record<string, unknown> = {};
-  if (planned.plan.category !== undefined) {
-    patch.category = planned.plan.category;
-  }
-  if (planned.plan.sort_order !== undefined) {
-    patch.sort_order = planned.plan.sort_order;
-  }
+  const touchCategory = planned.plan.category !== undefined;
+  const touchSortOrder = planned.plan.sort_order !== undefined;
 
-  const { data: section, error } = await supabase
-    .from("dashboard_sections")
-    .update(patch)
-    .eq("id", id)
-    .select("*")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc(
+    "apply_agent_dashboard_section_patch",
+    {
+      p_section_id: id,
+      p_agent_id: auth.agent.agentId,
+      p_token_id: auth.agent.tokenId,
+      p_touch_category: touchCategory,
+      p_category: planned.plan.category ?? sectionRow.category,
+      p_touch_sort_order: touchSortOrder,
+      p_sort_order: planned.plan.sort_order ?? sectionRow.sort_order,
+    },
+  );
 
   if (error) {
     if ((error as { code?: string }).code === "23505") {
       return jsonError(409, "conflict");
     }
+    if (isPgConflict(error)) {
+      return jsonError(409, "cannot change category of non-empty section");
+    }
+    if (isPgForbidden(error)) {
+      return jsonError(403, "forbidden");
+    }
+    if (isPgNotFound(error)) {
+      return jsonError(404, "section not found");
+    }
     return jsonError(500, "failed to update section");
   }
+  const section = (data as { section?: DashboardSectionRow } | null)?.section;
   if (!section) {
     return jsonError(404, "section not found");
   }
 
-  return jsonOk({ section });
+  return jsonOkNoStore({ section });
 }

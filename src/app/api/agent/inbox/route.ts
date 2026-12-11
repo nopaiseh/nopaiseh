@@ -1,6 +1,9 @@
 import { resolveAgentFromRequest } from "@/lib/agent-service";
 import { annotateInvalidated } from "@/lib/content-hash";
-import { decryptItemsSensitiveFields } from "@/lib/crypto/fields";
+import {
+  decryptItemEventReplyText,
+  decryptItemsSensitiveFields,
+} from "@/lib/crypto/fields";
 import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import { itemHasFinalDecision } from "@/lib/items-logic";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -111,9 +114,10 @@ export async function GET(request: Request) {
 
   const eventsByItem = new Map<string, ItemEventRow[]>();
   for (const ev of (allEvents ?? []) as ItemEventRow[]) {
-    const bucket = eventsByItem.get(ev.item_id) ?? [];
-    bucket.push(ev);
-    eventsByItem.set(ev.item_id, bucket);
+    const decryptedEv = decryptItemEventReplyText(ev);
+    const bucket = eventsByItem.get(decryptedEv.item_id) ?? [];
+    bucket.push(decryptedEv);
+    eventsByItem.set(decryptedEv.item_id, bucket);
   }
 
   const results = decided.map((item) => {

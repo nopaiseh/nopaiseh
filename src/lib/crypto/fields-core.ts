@@ -508,6 +508,65 @@ export function decryptItemsSensitiveFields<T extends SensitiveItemFields>(
   return rows.map((row) => decryptItemSensitiveFields(row));
 }
 
+/**
+ * Encrypt `item_events.reply_text` with AAD bound to `item_events:{itemId}:reply_text:vN`.
+ * Empty string and null are returned as-is.
+ */
+export function encryptItemEventReplyText(
+  itemId: string,
+  replyText: string | null,
+): string | null {
+  if (replyText === null || replyText === "") {
+    return replyText;
+  }
+  return encryptField(replyText, {
+    entity: "item_events",
+    itemId,
+    column: "reply_text",
+  });
+}
+
+/**
+ * Decrypt `item_events.reply_text`.
+ * `item_events` is append-only/immutable so legacy plaintext rows cannot be backfilled;
+ * non-envelope values are preserved as plaintext even when FIELD_ENCRYPTION_STRICT=1.
+ */
+export function decryptItemEventReplyText<
+  T extends { item_id: string; reply_text: string | null },
+>(event: T): T {
+  const raw = event.reply_text;
+  if (raw === null || raw === "" || !parseEnvelope(raw)) {
+    return event;
+  }
+  try {
+    return {
+      ...event,
+      reply_text: decryptField(raw, {
+        entity: "item_events",
+        itemId: event.item_id,
+        column: "reply_text",
+      }),
+    };
+  } catch (err) {
+    if (err instanceof FieldEncryptionConfigError) {
+      throw err;
+    }
+    const code =
+      err instanceof FieldEncryptionError
+        ? err.code
+        : "field_decrypt_failed";
+    reportFieldDecryptFailure({
+      itemId: event.item_id,
+      column: "reply_text",
+      code,
+    });
+    return {
+      ...event,
+      reply_text: DECRYPT_PLACEHOLDER_TITLE,
+    };
+  }
+}
+
 /** Constant-time compare of equal-length UTF-8 strings. */
 export function safeEqualString(a: string, b: string): boolean {
   const bufA = Buffer.from(a, "utf8");

@@ -8,11 +8,14 @@ import {
 } from "@/lib/agent-auth";
 import { hashAgentToken } from "@/lib/crypto";
 import { invokeRateLimitCheck } from "@/lib/db-rate-limit";
+import { sanitizeRateLimitIp } from "@/lib/http";
 import {
   checkRateLimit,
   peekRateLimit,
   type RateLimitResult,
 } from "@/lib/rate-limit";
+
+export { sanitizeRateLimitIp };
 
 /** Shared with DB `rate_limit_check` and the in-process invalid precheck. */
 export const AGENT_RATE_LIMIT_PER_MINUTE = 60;
@@ -28,46 +31,6 @@ function fallbackInProcess(key: string): RateLimitResult {
     AGENT_RATE_LIMIT_PER_MINUTE,
     AGENT_RATE_WINDOW_SECONDS * 1000,
   );
-}
-
-/**
- * Expand IPv6 (including `::`) to 8 hextets, or null if not a plain IPv6.
- * IPv4-mapped / zone-index forms fall through to the generic sanitizer.
- */
-function expandIpv6(ip: string): string[] | null {
-  const bare = ip.split("%")[0]!.replace(/^\[|\]$/g, "").toLowerCase();
-  if (!bare.includes(":") || bare.includes(".")) {
-    return null;
-  }
-  const sides = bare.split("::");
-  if (sides.length > 2) {
-    return null;
-  }
-  const head = sides[0] ? sides[0].split(":").filter(Boolean) : [];
-  const tail =
-    sides.length === 2 && sides[1] ? sides[1].split(":").filter(Boolean) : [];
-  const missing = 8 - head.length - tail.length;
-  if (missing < 0 || (sides.length === 1 && head.length !== 8)) {
-    return null;
-  }
-  const full = [...head, ...Array(Math.max(0, missing)).fill("0"), ...tail];
-  if (full.length !== 8 || full.some((h) => !/^[0-9a-f]{1,4}$/.test(h))) {
-    return null;
-  }
-  return full.map((h) => h.padStart(4, "0"));
-}
-
-/**
- * Sanitize client IP for rate-limit bucket keys.
- * IPv6 addresses are bucketed by /64 (first four hextets).
- */
-export function sanitizeRateLimitIp(ip: string | undefined | null): string {
-  const raw = (ip ?? "unknown").trim() || "unknown";
-  const hextets = expandIpv6(raw);
-  if (hextets) {
-    return `${hextets.slice(0, 4).join(":")}/64`;
-  }
-  return raw.replace(/[^a-zA-Z0-9:._-]/g, "_").slice(0, 128);
 }
 
 /** Per-caller invalid-token bucket (never a shared global invalid key). */

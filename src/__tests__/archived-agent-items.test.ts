@@ -134,6 +134,10 @@ describe("read paths scope items at query level", () => {
   });
 
   function mockAuth() {
+    vi.doMock("@/lib/origin", () => ({
+      assertSameOrigin: () => ({ ok: true }),
+      assertSameOriginGet: () => ({ ok: true }),
+    }));
     vi.doMock("@/lib/auth-guard", () => ({
       requireSession: async () => ({ ok: true }),
     }));
@@ -451,6 +455,10 @@ describe("GET /api/items excludes archived agents", () => {
 
   it("scopes select with .in(agent_id, activeIds)", async () => {
     const inCalls: unknown[][] = [];
+    vi.doMock("@/lib/origin", () => ({
+      assertSameOrigin: () => ({ ok: true }),
+      assertSameOriginGet: () => ({ ok: true }),
+    }));
     vi.doMock("@/lib/auth-guard", () => ({
       requireSession: async () => ({ ok: true }),
     }));
@@ -477,7 +485,8 @@ describe("GET /api/items excludes archived agents", () => {
             return q;
           };
           q.eq = () => q;
-          q.order = async () => ({
+          q.order = () => q;
+          q.limit = async () => ({
             data: [baseItem(ITEM_ACTIVE, ACTIVE_ID, "todo")],
             error: null,
           });
@@ -487,7 +496,11 @@ describe("GET /api/items excludes archived agents", () => {
     }));
 
     const { GET } = await import("@/app/api/items/route");
-    const res = await GET(new Request("https://nopaiseh.com/api/items"));
+    const res = await GET(
+      new Request("https://nopaiseh.com/api/items", {
+        headers: { origin: "https://nopaiseh.com" },
+      }),
+    );
     expect(res.status).toBe(200);
     expect(inCalls).toEqual([["agent_id", [ACTIVE_ID]]]);
     const body = (await res.json()) as { items: Array<{ id: string }> };
@@ -517,6 +530,10 @@ describe("POST /api/items/:id/decision archived agent", () => {
 
     vi.doMock("@/lib/origin", () => ({
       assertSameOrigin: () => ({ ok: true }),
+    }));
+    vi.doMock("@/lib/origin", () => ({
+      assertSameOrigin: () => ({ ok: true }),
+      assertSameOriginGet: () => ({ ok: true }),
     }));
     vi.doMock("@/lib/auth-guard", () => ({
       requireSession: async () => ({ ok: true }),

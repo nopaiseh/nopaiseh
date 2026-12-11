@@ -14,7 +14,10 @@ describe("register verify API", () => {
     const res = await POST(
       new Request("http://localhost/api/auth/register/verify", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
         body: JSON.stringify({ challenge_id: "not-uuid" }),
       }),
     );
@@ -53,7 +56,10 @@ describe("register verify API", () => {
     const res = await POST(
       new Request("http://localhost/api/auth/register/verify", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
         body: JSON.stringify({
           challenge_id: "11111111-1111-4111-8111-111111111111",
           attestation: { id: "cred-1" },
@@ -111,7 +117,10 @@ describe("register verify API", () => {
     const res = await POST(
       new Request("http://localhost/api/auth/register/verify", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
         body: JSON.stringify({
           challenge_id: "11111111-1111-4111-8111-111111111111",
           attestation: { id: "cred-1" },

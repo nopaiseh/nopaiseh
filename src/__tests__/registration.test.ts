@@ -42,7 +42,10 @@ describe("registration API rules", () => {
       new Request("http://localhost/api/auth/register/options", {
         method: "POST",
         body: JSON.stringify({}),
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
       }),
     );
     expect(res.status).toBe(403);
@@ -84,7 +87,10 @@ describe("registration API rules", () => {
       new Request("http://localhost/api/auth/register/options", {
         method: "POST",
         body: JSON.stringify({ token: "invite-raw-token" }),
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
       }),
     );
     expect(res.status).toBe(200);
@@ -141,7 +147,10 @@ describe("registration API rules", () => {
       new Request("http://localhost/api/auth/register/options", {
         method: "POST",
         body: JSON.stringify({ token: "bad-token" }),
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
       }),
     );
     expect(res.status).toBe(403);

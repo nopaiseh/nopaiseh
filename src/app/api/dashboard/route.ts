@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/auth-guard";
 import { loadDashboard } from "@/lib/read/data";
 import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { assertSameOriginGet } from "@/lib/origin";
 import { requireRequest } from "@/lib/require-request";
 import { DataReadError, SessionRequiredError } from "@/lib/read/errors";
 
@@ -9,8 +10,12 @@ import { DataReadError, SessionRequiredError } from "@/lib/read/errors";
  * `headline` is "" when missing so the frontend can fall back to default copy.
  * Cache-Control: no-store — response contains decrypted payloads.
  */
-export async function GET() {
+export async function GET(request: Request) {
   await requireRequest();
+  const origin = assertSameOriginGet(request);
+  if (!origin.ok) {
+    return jsonError(403, origin.error);
+  }
   const session = await requireSession();
   if (!session.ok) {
     return jsonError(session.status, session.error);

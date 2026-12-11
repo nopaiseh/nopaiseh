@@ -2,6 +2,7 @@ import "server-only";
 
 import { requireSession } from "@/lib/auth-guard";
 import {
+  decryptItemEventReplyText,
   decryptItemSensitiveFields,
   decryptItemsSensitiveFields,
 } from "@/lib/crypto/fields";
@@ -632,8 +633,11 @@ export async function loadItemDetail(id: string): Promise<{
   assertNoError("failed to load item events", eventsRes.error, "item_events");
 
   const withMeta = attachMeta([typed], agents, invalidated)[0];
+  const events = ((eventsRes.data ?? []) as ItemEventPublic[]).map((ev) =>
+    decryptItemEventReplyText(ev),
+  );
   return {
     item: withMeta,
-    events: (eventsRes.data ?? []) as ItemEventPublic[],
+    events,
   };
 }

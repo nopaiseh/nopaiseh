@@ -230,7 +230,11 @@ describe("dashboard route review fixes", () => {
     }));
 
     const { GET } = await import("@/app/api/dashboard/route");
-    const res = await GET();
+    const res = await GET(
+      new Request("https://nopaiseh.com/api/dashboard", {
+        headers: { origin: "https://nopaiseh.com" },
+      }),
+    );
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
