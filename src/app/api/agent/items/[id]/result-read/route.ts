@@ -1,6 +1,6 @@
 import { resolveAgentFromRequest } from "@/lib/agent-service";
 import { decryptItemSensitiveFields } from "@/lib/crypto/fields";
-import { jsonError, jsonOkNoStore } from "@/lib/http";
+import { clientIp, jsonError, jsonOkNoStore } from "@/lib/http";
 import {
   isPgConflict,
   isPgForbidden,
@@ -32,6 +32,7 @@ export async function POST(request: Request, context: RouteContext) {
   const auth = await resolveAgentFromRequest(
     supabase,
     request.headers.get("authorization"),
+    clientIp(request),
   );
   if (!auth.ok) {
     return jsonError(auth.status, auth.error, {

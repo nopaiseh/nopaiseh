@@ -4,14 +4,14 @@ describe("buildRegistrationOptions", () => {
   beforeEach(() => {
     vi.resetModules();
     process.env.WEBAUTHN_RP_ID = "nopaiseh.com";
-    process.env.WEBAUTHN_RP_NAME = "玄机阁";
+    process.env.WEBAUTHN_RP_NAME = "nopaiseh";
     process.env.WEBAUTHN_ORIGINS = "https://nopaiseh.com";
   });
 
   it("requires discoverable credentials (residentKey required)", async () => {
     const generateRegistrationOptions = vi.fn().mockResolvedValue({
       challenge: "chal",
-      rp: { name: "玄机阁", id: "nopaiseh.com" },
+      rp: { name: "nopaiseh", id: "nopaiseh.com" },
       authenticatorSelection: {
         residentKey: "required",
         requireResidentKey: true,

@@ -97,4 +97,4 @@ jobs:
           SESSION_SECRET: ci-build-session-secret-at-least-32-chars
           WEBAUTHN_RP_ID: nopaiseh.com
           WEBAUTHN_ORIGINS: https://nopaiseh.com
-          SITE_NAME: 玄机阁
+          SITE_NAME: nopaiseh

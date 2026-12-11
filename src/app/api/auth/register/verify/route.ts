@@ -1,5 +1,5 @@
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { getServiceClient } from "@/lib/supabase/server";
 import { registerVerifySchema } from "@/lib/validation";
 import {
@@ -19,10 +19,12 @@ const REGISTER_VERIFY_WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
   await requireRequest();
-  const rate = checkRateLimit(
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `register_verify:${clientIp(request)}`,
     REGISTER_VERIFY_LIMIT,
-    REGISTER_VERIFY_WINDOW_MS,
+    Math.floor(REGISTER_VERIFY_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return jsonError(429, "rate limit exceeded", {
@@ -40,8 +42,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return jsonError(400, "invalid body");
   }
-
-  const supabase = getServiceClient();
 
   const { data: preview } = await supabase
     .from("webauthn_challenges")

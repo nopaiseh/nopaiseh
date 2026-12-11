@@ -8,7 +8,7 @@ import {
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/origin";
 import { consumePasskeyAssertion } from "@/lib/passkey-step-up";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
 import { issueAgentTokenSchema } from "@/lib/validation";
@@ -35,10 +35,12 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(session.status, session.error);
   }
 
-  const rate = checkRateLimit(
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `owner-agent:${clientIp(request)}`,
     OWNER_TOKEN_RATE_LIMIT,
-    OWNER_TOKEN_RATE_WINDOW_MS,
+    Math.floor(OWNER_TOKEN_RATE_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return jsonError(429, "rate limit exceeded", {
@@ -66,12 +68,12 @@ export async function POST(request: Request, context: RouteContext) {
     action: "issue_agent_token",
     agentId,
     categoriesHash,
+    revokePrevious: parsed.data.revoke_previous,
   });
   if (!bindingOk) {
     return jsonError(400, "invalid binding");
   }
 
-  const supabase = getServiceClient();
   const passkey = await consumePasskeyAssertion({
     supabase,
     challengeId: parsed.data.challenge_id,
@@ -82,9 +84,11 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(passkey.status, passkey.error);
   }
 
+  // Schema + binding require revoke_previous === true; the DB RPC always
+  // rotates prior active tokens regardless of p_revoke_previous.
   const issued = await issueAgentToken(supabase, {
     agentId,
-    revokePrevious: parsed.data.revoke_previous,
+    revokePrevious: true,
     categories: parsed.data.categories,
   });
   if (!issued.ok) {

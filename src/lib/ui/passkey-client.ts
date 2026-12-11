@@ -246,11 +246,13 @@ export async function issueAgentTokenWithPasskey(input: {
 }> {
   // Empty categories keep step-up hash stable; server inherits writers.
   const categories: string[] = [];
+  const revokePrevious = true;
   const step = await assertWithBoundStepUp({
     purpose: "step_up",
     action: "issue_agent_token",
     agent_id: input.agentId,
     categories,
+    revoke_previous: revokePrevious,
   });
   const res = await sessionFetch(`/api/owner/agents/${input.agentId}/tokens`, {
     method: "POST",
@@ -259,7 +261,7 @@ export async function issueAgentTokenWithPasskey(input: {
       assertion: step.assertion,
       challenge_id: step.challenge_id,
       binding: step.binding,
-      revoke_previous: true,
+      revoke_previous: revokePrevious,
       categories,
     }),
   });

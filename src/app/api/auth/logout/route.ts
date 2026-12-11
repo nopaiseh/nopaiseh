@@ -8,6 +8,7 @@ import {
   sessionCookieOptions,
   verifySessionToken,
 } from "@/lib/session";
+import { invalidateSessionJtiCache } from "@/lib/session-revocation";
 import { getServiceClient } from "@/lib/supabase/server";
 import { requireRequest } from "@/lib/require-request";
 
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
     if (token && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const session = await verifySessionToken(token);
       if (session?.jti) {
+        // Drop any in-process "not revoked" cache so logout is effective
+        // immediately on this instance (within the positive-cache TTL window).
+        invalidateSessionJtiCache(session.jti);
         const expiresAt = new Date(
           session.iat * 1000 + SESSION_ABSOLUTE_MAX,
         ).toISOString();

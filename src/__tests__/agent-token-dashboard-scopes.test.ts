@@ -180,6 +180,7 @@ describe("issue with dashboard whitelist", () => {
       action: "issue_agent_token",
       agentId: AGENT_A,
       categoriesHash,
+      revokePrevious: true,
     });
 
     vi.doMock("@/lib/supabase/server", () => ({
@@ -219,8 +220,19 @@ describe("issue with dashboard whitelist", () => {
           throw new Error(`unexpected ${table}`);
         },
         rpc: async (name: string, args: Record<string, unknown>) => {
+
+          if (name === "rate_limit_check") {
+
+            return {
+            data: { allowed: true, remaining: 19, retry_after_seconds: 60 },
+            error: null,
+          };
+
+          }
+
           expect(name).toBe("issue_agent_token_with_dashboards");
-          rpcArgs.push(args);
+
+                  rpcArgs.push(args);
           return {
             data: {
               id: TOKEN_A,
@@ -292,6 +304,7 @@ describe("issue with dashboard whitelist", () => {
       action: "issue_agent_token",
       agentId: AGENT_A,
       categoriesHash,
+      revokePrevious: true,
     });
 
     vi.doMock("@/lib/supabase/server", () => ({
@@ -334,8 +347,19 @@ describe("issue with dashboard whitelist", () => {
           throw new Error(`unexpected ${table}`);
         },
         rpc: async (name: string, args: Record<string, unknown>) => {
+
+          if (name === "rate_limit_check") {
+
+            return {
+            data: { allowed: true, remaining: 19, retry_after_seconds: 60 },
+            error: null,
+          };
+
+          }
+
           expect(name).toBe("issue_agent_token_with_dashboards");
-          // Client sent []; rotation migration inherits writers server-side.
+
+                  // Client sent []; rotation migration inherits writers server-side.
           expect(args.p_categories).toEqual([]);
           expect(args.p_revoke_previous).toBe(true);
           return {

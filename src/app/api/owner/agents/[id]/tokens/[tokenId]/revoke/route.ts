@@ -7,7 +7,7 @@ import {
 import { clientIp, jsonError, jsonOk } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/origin";
 import { consumePasskeyAssertion } from "@/lib/passkey-step-up";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkDbRateLimit } from "@/lib/db-rate-limit";
 import { isValidUuid } from "@/lib/read/ids";
 import { requireRequest } from "@/lib/require-request";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -34,20 +34,22 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(session.status, session.error);
   }
 
-  const rate = checkRateLimit(
+  const { id: agentId, tokenId } = await context.params;
+  if (!isValidUuid(agentId) || !isValidUuid(tokenId)) {
+    return jsonError(404, "token not found");
+  }
+
+  const supabase = getServiceClient();
+  const rate = await checkDbRateLimit(
+    supabase,
     `owner-agent:${clientIp(request)}`,
     OWNER_TOKEN_RATE_LIMIT,
-    OWNER_TOKEN_RATE_WINDOW_MS,
+    Math.floor(OWNER_TOKEN_RATE_WINDOW_MS / 1000),
   );
   if (!rate.allowed) {
     return jsonError(429, "rate limit exceeded", {
       retryAfterSeconds: rate.retryAfterSeconds,
     });
-  }
-
-  const { id: agentId, tokenId } = await context.params;
-  if (!isValidUuid(agentId) || !isValidUuid(tokenId)) {
-    return jsonError(404, "token not found");
   }
 
   let body: unknown;
@@ -72,7 +74,6 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(400, "invalid binding");
   }
 
-  const supabase = getServiceClient();
   const passkey = await consumePasskeyAssertion({
     supabase,
     challengeId: parsed.data.challenge_id,

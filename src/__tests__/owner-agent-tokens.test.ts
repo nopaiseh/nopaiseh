@@ -127,6 +127,7 @@ describe("owner agent token APIs", () => {
       action: "issue_agent_token",
       agentId: AGENT_ID,
       categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
     });
 
     const { POST } = await import(
@@ -167,6 +168,7 @@ describe("owner agent token APIs", () => {
       action: "issue_agent_token",
       agentId: AGENT_ID,
       categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
     });
 
     const { POST } = await import(
@@ -296,6 +298,7 @@ describe("owner agent token APIs", () => {
       action: "issue_agent_token",
       agentId: AGENT_ID,
       categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
     });
 
     vi.doMock("@/lib/supabase/server", () => ({
@@ -396,6 +399,12 @@ describe("owner agent token APIs", () => {
           throw new Error(`unexpected table ${table}`);
         },
         rpc: async (name: string, args: Record<string, unknown>) => {
+          if (name === "rate_limit_check") {
+            return {
+            data: { allowed: true, remaining: 19, retry_after_seconds: 60 },
+            error: null,
+          };
+          }
           rpcCalls.push({ name, args });
           if (name === "issue_agent_token_with_dashboards") {
             issuedHash = String(args.p_token_hash ?? "");
@@ -705,6 +714,7 @@ describe("agent-token step-up binding", () => {
       action: "issue_agent_token",
       agentId: AGENT_ID,
       categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
     });
     expect(
       await verifyAgentTokenStepUpBinding(binding, {
@@ -712,6 +722,7 @@ describe("agent-token step-up binding", () => {
         action: "issue_agent_token",
         agentId: AGENT_ID,
         categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
       }),
     ).toBe(true);
     expect(
@@ -737,6 +748,7 @@ describe("agent-token step-up binding", () => {
         action: "issue_agent_token",
         agentId: AGENT_ID,
         categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
       },
       issuedAt,
     );
@@ -751,6 +763,7 @@ describe("agent-token step-up binding", () => {
           action: "issue_agent_token",
           agentId: AGENT_ID,
           categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
         },
         expiredAt,
       ),
@@ -801,6 +814,7 @@ describe("agent-token step-up binding", () => {
       action: "issue_agent_token",
       agentId: AGENT_ID,
       categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
     });
     const session = await createSessionToken();
 
@@ -811,6 +825,7 @@ describe("agent-token step-up binding", () => {
         action: "issue_agent_token",
         agentId: AGENT_ID,
         categoriesHash: computeCategoriesHash([]),
+      revokePrevious: true,
       }),
     ).toBe(false);
 

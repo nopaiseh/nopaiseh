@@ -13,6 +13,7 @@ import {
   touchSessionToken,
   verifySessionToken,
 } from "@/lib/session";
+import { checkSessionJtiRevocation } from "@/lib/session-revocation";
 import { isSessionSecretConfigured } from "@/lib/env";
 
 function clearSessionCookie(res: NextResponse): void {
@@ -167,11 +168,24 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Revocation check once before treat-as-authenticated / sliding renew.
+  // Confirmed revoked → reject + clear cookie.
+  // Lookup failed → allow through without renewing; keep the cookie (DB blip).
+  let allowRenew = true;
+  if (session?.jti) {
+    const revocation = await checkSessionJtiRevocation(session.jti);
+    if (revocation.status === "revoked") {
+      session = null;
+    } else if (revocation.status === "unavailable") {
+      allowRenew = false;
+    }
+  }
+
   if (!session) {
     const unauthorized = pathname.startsWith("/api/")
       ? NextResponse.json({ error: "unauthorized" }, { status: 401 })
       : NextResponse.redirect(new URL("/login", request.url));
-    // 过期/无效会话：清掉 cookie，避免浏览器一直带着死 token
+    // 过期/无效/已吊销会话：清掉 cookie，避免浏览器一直带着死 token
     if (token) {
       clearSessionCookie(unauthorized);
     }
@@ -187,6 +201,7 @@ export async function proxy(request: NextRequest) {
   // 滑动续期仅在「用户活动」请求写 cookie（预取/静态/健康检查不延长闲置窗口）。
   // 页面内 jar.set 会被 Next 拒绝，故续期只在 proxy 完成。
   const mayRenew =
+    allowRenew &&
     Boolean(token) &&
     isSessionActivityRequest(request.headers) &&
     !NON_ACTIVITY_PATHS.has(pathname);

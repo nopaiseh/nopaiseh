@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth-guard";
 import { jsonError, jsonOkNoStore } from "@/lib/http";
 import { assertSameOrigin, assertSameOriginGet } from "@/lib/origin";
 import { requireRequest } from "@/lib/require-request";
@@ -39,6 +40,12 @@ export async function GET(request: Request) {
     return jsonGetError(403, origin.error);
   }
 
+  // Revocation-aware gate: logged-out sessions must not read expiresAt.
+  const gate = await requireSession();
+  if (!gate.ok) {
+    return jsonGetError(gate.status, gate.error);
+  }
+
   const token = await readSessionToken();
   if (!token) {
     return jsonGetError(401, "unauthorized");
@@ -60,6 +67,12 @@ export async function POST(request: Request) {
   const origin = assertSameOrigin(request);
   if (!origin.ok) {
     return jsonError(403, origin.error);
+  }
+
+  // Revocation-aware gate: a logged-out / revoked session must never renew.
+  const gate = await requireSession();
+  if (!gate.ok) {
+    return jsonError(gate.status, gate.error);
   }
 
   const token = await readSessionToken();
