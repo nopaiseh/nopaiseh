@@ -2,7 +2,12 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase/server";
 
-/** Positive ("not revoked") cache TTL — short so logout stays effective soon. */
+/**
+ * Positive ("not revoked") cache TTL per instance.
+ * Revocation takes effect within up to about 45 seconds across instances:
+ * other instances may keep serving a cached "active" result until this TTL
+ * expires (the logout path only invalidates the local process cache).
+ */
 export const SESSION_NOT_REVOKED_CACHE_TTL_MS = 45_000;
 
 export type SessionRevocationCheck =
