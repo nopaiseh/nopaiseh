@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     return jsonError(403, origin.error);
   }
 
-  const session = await requireSession();
+  const session = await requireSession({ freshRevocation: true });
   if (!session.ok) {
     return jsonError(session.status, session.error);
   }

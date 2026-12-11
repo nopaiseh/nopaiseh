@@ -290,6 +290,80 @@ describe("VAPT-06: atomic section patch RPC", () => {
     );
     expect(res.status).toBe(409);
   });
+
+  it("maps XJ403 -> 403 and XJ404 -> 404 from apply_agent_dashboard_section_patch", async () => {
+    for (const [code, expectedStatus] of [
+      ["XJ403", 403],
+      ["XJ404", 404],
+    ] as const) {
+      vi.resetModules();
+      const rpc = vi.fn().mockResolvedValue({
+        data: null,
+        error: { code, message: "err" },
+      });
+      vi.doMock("@/lib/require-request", () => ({
+        requireRequest: async () => undefined,
+      }));
+      vi.doMock("@/lib/agent-service", () => ({
+        resolveAgentFromRequest: async () => ({
+          ok: true,
+          agent: {
+            agentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            tokenId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            tokenHash: "h",
+          },
+        }),
+      }));
+      vi.doMock("@/lib/dashboard/writers", () => ({
+        assertAgentTokenIsCategoryWriter: async () => ({ ok: true }),
+      }));
+      vi.doMock("@/lib/supabase/server", () => ({
+        getServiceClient: () => ({
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: {
+                    id: "11111111-1111-4111-8111-111111111111",
+                    category: "cpf",
+                    sort_order: 0,
+                    agent_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                    created_at: "2026-01-01T00:00:00Z",
+                    updated_at: "2026-01-01T00:00:00Z",
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+          rpc,
+        }),
+      }));
+
+      const { PATCH } = await import(
+        "@/app/api/agent/dashboard/sections/[id]/route"
+      );
+      const res = await PATCH(
+        new Request(
+          "https://nopaiseh.com/api/agent/dashboard/sections/11111111-1111-4111-8111-111111111111",
+          {
+            method: "PATCH",
+            headers: {
+              authorization: "Bearer xjg_at_test",
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ sort_order: 2 }),
+          },
+        ),
+        {
+          params: Promise.resolve({
+            id: "11111111-1111-4111-8111-111111111111",
+          }),
+        },
+      );
+      expect(res.status).toBe(expectedStatus);
+    }
+  });
 });
 
 describe("VAPT-07: reply_text encryption & NRIC guard on items", () => {
@@ -366,6 +440,273 @@ describe("VAPT-07: reply_text encryption & NRIC guard on items", () => {
       }),
     );
     expect(res.status).toBe(400);
+  });
+
+  it("POST /api/items/:id/decision sends encrypted p_reply_text to RPC and returns decrypted plaintext", async () => {
+    vi.resetModules();
+    process.env.FIELD_ENCRYPTION_KEY = TEST_KEY;
+    process.env.CONTENT_HASH_KEY = TEST_KEY;
+    process.env.WEBAUTHN_ORIGINS = "https://nopaiseh.com";
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role";
+    resetFieldKeyringCache();
+
+    const itemId = "11111111-1111-4111-8111-111111111111";
+    const { computeContentHash } = await import("@/lib/content-hash");
+    const { encryptItemSensitiveFields } = await import("@/lib/crypto/fields-core");
+    const hash = computeContentHash({
+      kind: "approval",
+      title: "Buy flight",
+      body: "Details",
+      options: [],
+      source_url: null,
+      due_at: null,
+    });
+    const encryptedItem = encryptItemSensitiveFields({
+      id: itemId,
+      kind: "approval",
+      agent_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      project: "",
+      title: "Buy flight",
+      body: "Details",
+      options: [],
+      due_at: null,
+      source_url: null,
+      status: "open",
+      content_hash: hash,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+      last_activity_at: "2026-01-01T00:00:00Z",
+      result_read_at: null,
+    });
+
+    const requireSessionSpy = vi.fn().mockResolvedValue({ ok: true });
+    const rpcSpy = vi.fn().mockImplementation(
+      async (_name: string, args: { p_reply_text: string | null }) => ({
+        data: {
+          item: { ...encryptedItem, status: "approved" },
+          event: {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            item_id: itemId,
+            actor_type: "user",
+            agent_id: null,
+            action: "approve",
+            option_key: null,
+            reply_text: args.p_reply_text,
+            credential_id: "cred-secret",
+            verified_at: "2026-01-01T00:00:00Z",
+            content_hash: hash,
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        },
+        error: null,
+      }),
+    );
+
+    vi.doMock("@/lib/require-request", () => ({
+      requireRequest: async () => undefined,
+    }));
+    vi.doMock("@/lib/auth-guard", () => ({
+      requireSession: requireSessionSpy,
+    }));
+    vi.doMock("@/lib/passkey-step-up", () => ({
+      consumePasskeyAssertion: async () => ({
+        ok: true,
+        credentialId: "cred-secret",
+      }),
+    }));
+    vi.doMock("@/lib/supabase/server", () => ({
+      getServiceClient: () => ({
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              is: () => ({
+                maybeSingle: async () => ({
+                  data: { ...encryptedItem, agents: { archived_at: null } },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        }),
+        rpc: rpcSpy,
+      }),
+    }));
+
+    const { POST } = await import("@/app/api/items/[id]/decision/route");
+    const res = await POST(
+      new Request(`https://nopaiseh.com/api/items/${itemId}/decision`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nopaiseh.com",
+        },
+        body: JSON.stringify({
+          action: "approve",
+          content_hash: hash,
+          reply_text: "go ahead with booking",
+          challenge_id: "22222222-2222-4222-8222-222222222222",
+          assertion: { id: "cred-secret" },
+        }),
+      }),
+      { params: Promise.resolve({ id: itemId }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(requireSessionSpy).toHaveBeenCalledWith({ freshRevocation: true });
+    expect(rpcSpy).toHaveBeenCalledTimes(1);
+    const rpcArgs = rpcSpy.mock.calls[0]![1] as { p_reply_text: string };
+    expect(rpcArgs.p_reply_text).not.toBe("go ahead with booking");
+    expect(isEncryptedEnvelope(rpcArgs.p_reply_text)).toBe(true);
+
+    const body = (await res.json()) as {
+      event: { reply_text: string; credential_id?: string };
+    };
+    expect(body.event.reply_text).toBe("go ahead with booking");
+    expect(body.event.credential_id).toBeUndefined();
+    delete process.env.CONTENT_HASH_KEY;
+  });
+
+  it("GET /api/agent/inbox and loadItemDetail return decrypted reply_text", async () => {
+    vi.resetModules();
+    process.env.FIELD_ENCRYPTION_KEY = TEST_KEY;
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role";
+    resetFieldKeyringCache();
+
+    const itemId = "11111111-1111-4111-8111-111111111111";
+    const agentId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const { encryptItemSensitiveFields } = await import("@/lib/crypto/fields-core");
+    const encryptedItem = encryptItemSensitiveFields({
+      id: itemId,
+      kind: "approval",
+      agent_id: agentId,
+      project: "",
+      title: "T",
+      body: "B",
+      options: [],
+      due_at: null,
+      source_url: null,
+      status: "approved",
+      content_hash: "a".repeat(64),
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+      last_activity_at: "2026-01-01T00:00:00Z",
+      result_read_at: null,
+    });
+    const encryptedReply = encryptItemEventReplyText(itemId, "secret owner reply");
+    const eventRow = {
+      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      item_id: itemId,
+      actor_type: "user",
+      agent_id: null,
+      action: "approve",
+      option_key: null,
+      reply_text: encryptedReply,
+      verified_at: "2026-01-01T00:00:00Z",
+      content_hash: "a".repeat(64),
+      created_at: "2026-01-01T00:00:00Z",
+    };
+
+    vi.doMock("@/lib/require-request", () => ({
+      requireRequest: async () => undefined,
+    }));
+    vi.doMock("@/lib/auth-guard", () => ({
+      requireSession: async () => ({ ok: true }),
+    }));
+    vi.doMock("@/lib/agent-service", () => ({
+      resolveAgentFromRequest: async () => ({
+        ok: true,
+        agent: {
+          agentId,
+          tokenId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          tokenHash: "h",
+        },
+      }),
+    }));
+    vi.doMock("@/lib/supabase/server", () => ({
+      getServiceClient: () => ({
+        from: (table: string) => {
+          if (table === "items") {
+            return {
+              select: () => ({
+                eq: () => ({
+                  in: () => ({
+                    order: () => ({
+                      order: () => ({
+                        limit: async () => ({
+                          data: [encryptedItem],
+                          error: null,
+                        }),
+                      }),
+                    }),
+                  }),
+                  maybeSingle: async () => ({
+                    data: encryptedItem,
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === "item_events") {
+            return {
+              select: () => ({
+                in: () => ({
+                  in: () => ({
+                    order: async () => ({ data: [eventRow], error: null }),
+                  }),
+                  eq: async () => ({ data: [eventRow], error: null }),
+                }),
+                eq: () => ({
+                  order: async () => ({ data: [eventRow], error: null }),
+                }),
+              }),
+            };
+          }
+          if (table === "agents") {
+            return {
+              select: () => ({
+                is: async () => ({
+                  data: [
+                    {
+                      id: agentId,
+                      slug: "alpha",
+                      name: "Alpha",
+                      area: "ops",
+                      bot_id: null,
+                      created_at: "2026-01-01T00:00:00Z",
+                      archived_at: null,
+                      sort_order: 0,
+                    },
+                  ],
+                  error: null,
+                }),
+              }),
+            };
+          }
+          throw new Error(`unexpected table ${table}`);
+        },
+      }),
+    }));
+
+    const { GET: inboxGet } = await import("@/app/api/agent/inbox/route");
+    const inboxRes = await inboxGet(
+      new Request("https://nopaiseh.com/api/agent/inbox", {
+        headers: { authorization: "Bearer xjg_at_test" },
+      }),
+    );
+    expect(inboxRes.status).toBe(200);
+    const inboxJson = (await inboxRes.json()) as {
+      items: Array<{ decisions: Array<{ reply_text: string }> }>;
+    };
+    expect(inboxJson.items[0]?.decisions[0]?.reply_text).toBe(
+      "secret owner reply",
+    );
+
+    const { loadItemDetail } = await import("@/lib/read/data");
+    const detail = await loadItemDetail(itemId);
+    expect(detail?.events[0]?.reply_text).toBe("secret owner reply");
   });
 });
 
