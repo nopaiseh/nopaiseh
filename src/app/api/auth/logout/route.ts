@@ -27,7 +27,8 @@ export async function POST(request: Request) {
       const session = await verifySessionToken(token);
       if (session?.jti) {
         // Drop any in-process "not revoked" cache so logout is effective
-        // immediately on this instance (within the positive-cache TTL window).
+        // immediately on this instance. Other instances may still treat the
+        // jti as active for up to SESSION_NOT_REVOKED_CACHE_TTL_MS (~45s).
         invalidateSessionJtiCache(session.jti);
         const expiresAt = new Date(
           session.iat * 1000 + SESSION_ABSOLUTE_MAX,
