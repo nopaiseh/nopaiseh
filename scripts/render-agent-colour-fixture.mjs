@@ -20,10 +20,10 @@ const cssArgIdx = process.argv.indexOf("--css");
 const cssPath =
   cssArgIdx >= 0 && process.argv[cssArgIdx + 1]
     ? resolve(process.argv[cssArgIdx + 1])
-    : resolve(root, "src/components/qingjian/qingjian.css");
+    : resolve(root, "src/app/theme.css");
 
 const globalsPath = resolve(root, "src/app/globals.css");
-const qjCss = readFileSync(cssPath, "utf8");
+const themeCss = readFileSync(cssPath, "utf8");
 const globals = readFileSync(globalsPath, "utf8");
 const rootMatch = globals.match(/:root\s*\{[\s\S]*?\n\}/);
 const darkMatch = globals.match(
@@ -45,36 +45,36 @@ const AGENTS = [
 ];
 
 function sealCard(a) {
-  return `<a class="qj-sealCard" data-ag="${a.ag}" href="#${a.slug}">
-  <span class="qj-sealCardAccent" aria-hidden="true"></span>
-  <span class="qj-sealAvatarWrap">
-    <span class="qj-sealAvatar" aria-hidden="true">${a.seal}</span>
+  return `<a class="np-sealCard" data-ag="${a.ag}" href="#${a.slug}">
+  <span class="np-sealCardAccent" aria-hidden="true"></span>
+  <span class="np-sealAvatarWrap">
+    <span class="np-sealAvatar" aria-hidden="true">${a.seal}</span>
   </span>
-  <h3 class="qj-sealName">${a.name}</h3>
-  <p class="qj-sealRole">${a.area}</p>
-  <p class="qj-sealSlug">${a.slug}</p>
+  <h3 class="np-sealName">${a.name}</h3>
+  <p class="np-sealRole">${a.area}</p>
+  <p class="np-sealSlug">${a.slug}</p>
 </a>`;
 }
 
 function boardCard(a, title) {
-  return `<li class="qj-boardGridItem">
-  <a class="qj-boardCard" data-ag="${a.ag}" href="#board-${a.ag}">
-    <span class="qj-boardCardAccent" aria-hidden="true"></span>
-    <div class="qj-boardCardTop">
-      <h2 class="qj-boardCardTitle">${title}</h2>
-      <span class="qj-boardCardOwner" title="${a.name}">
-        <span class="qj-boardCardSeal" aria-hidden="true">${a.seal}</span>
-        <span class="qj-sr-only">${a.name}</span>
+  return `<li class="np-boardGridItem">
+  <a class="np-boardCard" data-ag="${a.ag}" href="#board-${a.ag}">
+    <span class="np-boardCardAccent" aria-hidden="true"></span>
+    <div class="np-boardCardTop">
+      <h2 class="np-boardCardTitle">${title}</h2>
+      <span class="np-boardCardOwner" title="${a.name}">
+        <span class="np-boardCardSeal" aria-hidden="true">${a.seal}</span>
+        <span class="np-sr-only">${a.name}</span>
       </span>
     </div>
-    <p class="qj-boardCardSummary">示例摘要 · 对比色条与印章</p>
+    <p class="np-boardCardSummary">示例摘要 · 对比色条与印章</p>
   </a>
 </li>`;
 }
 
 function monthChip(a, title) {
   return `<li>
-  <span class="qj-calMonthChip" data-ag="${a.ag}" title="${a.name}：${title}">
+  <span class="np-calMonthChip" data-ag="${a.ag}" title="${a.name}：${title}">
     <span aria-hidden="true">${a.seal}</span> ${title}
   </span>
 </li>`;
@@ -82,11 +82,11 @@ function monthChip(a, title) {
 
 function eventChip(a, title, meta) {
   return `<li>
-  <article class="qj-calEventChip" data-ag="${a.ag}">
-    <span class="qj-calEventSeal" aria-hidden="true">${a.seal}</span>
-    <div class="qj-calEventBody">
-      <p class="qj-calEventTitle"><span class="qj-sr-only">${a.name}：</span>${title}</p>
-      <p class="qj-calEventMeta">${meta}</p>
+  <article class="np-calEventChip" data-ag="${a.ag}">
+    <span class="np-calEventSeal" aria-hidden="true">${a.seal}</span>
+    <div class="np-calEventBody">
+      <p class="np-calEventTitle"><span class="np-sr-only">${a.name}：</span>${title}</p>
+      <p class="np-calEventMeta">${meta}</p>
     </div>
   </article>
 </li>`;
@@ -106,38 +106,38 @@ ${darkCss}
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: var(--qj-bg);
-  color: var(--qj-ink);
-  font-family: var(--qj-font-sans);
+  background: var(--np-bg);
+  color: var(--np-ink);
+  font-family: var(--np-font-sans);
   line-height: 1.5;
 }
-.qj-wrap { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; width: 100%; }
+.np-wrap { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; width: 100%; }
 .fixture-section { margin: 0 0 2rem; }
 .fixture-section > h2 {
   margin: 0 0 0.75rem;
-  font-family: var(--qj-font-display);
+  font-family: var(--np-font-display);
   font-size: 1.15rem;
 }
-.qj-sealGrid {
+.np-sealGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   gap: 0.75rem;
 }
-.qj-boardGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
-${qjCss}
+.np-boardGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
+${themeCss}
   </style>
 </head>
 <body>
-  <div class="qj-app">
-    <main class="qj-wrap">
+  <div class="np-app">
+    <main class="np-wrap">
       <section class="fixture-section" data-testid="seals">
         <h2>专员印章</h2>
-        <div class="qj-sealGrid">${AGENTS.map(sealCard).join("\n")}</div>
+        <div class="np-sealGrid">${AGENTS.map(sealCard).join("\n")}</div>
       </section>
 
       <section class="fixture-section" data-testid="boards">
         <h2>看板色条</h2>
-        <ul class="qj-boardGrid">
+        <ul class="np-boardGrid">
           ${boardCard(byAg.white, "出行")}
           ${boardCard(byAg.blue, "公积金")}
           ${boardCard(byAg.yellow, "日程")}
@@ -149,26 +149,26 @@ ${qjCss}
       </section>
 
       <section class="fixture-section" data-testid="home-cal">
-        <section class="qj-homeCal" aria-labelledby="home-cal-title">
-          <header class="qj-homeCalHead">
-            <h2 id="home-cal-title" class="qj-homeCalTitle">本周日程</h2>
-            <a href="#month" class="qj-homeCalMonthLink">月历 ›</a>
+        <section class="np-homeCal" aria-labelledby="home-cal-title">
+          <header class="np-homeCalHead">
+            <h2 id="home-cal-title" class="np-homeCalTitle">本周日程</h2>
+            <a href="#month" class="np-homeCalMonthLink">月历 ›</a>
           </header>
-          <ol class="qj-homeCalStrip" aria-label="本周日期">
+          <ol class="np-homeCalStrip" aria-label="本周日期">
             ${["一", "二", "三", "四", "五", "六", "日"]
               .map(
                 (d, i) => `<li>
-              <div class="qj-homeCalDay${i === 4 ? " qj-homeCalDayToday" : ""}"${i === 4 ? ' aria-current="date"' : ""}>
-                <span class="qj-homeCalDow" aria-hidden="true">${d}</span>
-                <span class="qj-homeCalDom">${i + 1}</span>
+              <div class="np-homeCalDay${i === 4 ? " np-homeCalDayToday" : ""}"${i === 4 ? ' aria-current="date"' : ""}>
+                <span class="np-homeCalDow" aria-hidden="true">${d}</span>
+                <span class="np-homeCalDom">${i + 1}</span>
               </div>
             </li>`,
               )
               .join("")}
           </ol>
-          <div class="qj-homeCalAgenda">
-            <h3 class="qj-homeCalAgendaTitle">今日</h3>
-            <ul class="qj-homeCalList">
+          <div class="np-homeCalAgenda">
+            <h3 class="np-homeCalAgendaTitle">今日</h3>
+            <ul class="np-homeCalList">
               ${eventChip(byAg.white, "清辞周报整理", "10:00–11:00")}
               ${eventChip(byAg.owner, "阁主例会", "17:00–18:00")}
             </ul>
@@ -177,16 +177,16 @@ ${qjCss}
       </section>
 
       <section class="fixture-section" data-testid="month-cal" id="month">
-        <div class="qj-calMonth">
-          <header class="qj-pageTitleRow"><h1>2026年12月</h1></header>
-          <div class="qj-calMonthGrid" role="grid" aria-label="2026年12月 月历">
-            <div class="qj-calMonthDow" role="row">
+        <div class="np-calMonth">
+          <header class="np-pageTitleRow"><h1>2026年12月</h1></header>
+          <div class="np-calMonthGrid" role="grid" aria-label="2026年12月 月历">
+            <div class="np-calMonthDow" role="row">
               ${["一", "二", "三", "四", "五", "六", "日"]
-                .map((d) => `<div role="columnheader" class="qj-calMonthDowCell">${d}</div>`)
+                .map((d) => `<div role="columnheader" class="np-calMonthDowCell">${d}</div>`)
                 .join("")}
             </div>
-            <div class="qj-calMonthBody" role="rowgroup">
-              <div class="qj-calMonthWeek" role="row">
+            <div class="np-calMonthBody" role="rowgroup">
+              <div class="np-calMonthWeek" role="row">
                 ${[1, 2, 3, 4, 5, 6, 7]
                   .map((dom) => {
                     const chips =
@@ -201,9 +201,9 @@ ${qjCss}
                               monthChip(byAg.pink, "疏影社交跟进") +
                               monthChip(byAg.green, "芷宁体检提醒")
                             : "";
-                    return `<div role="gridcell" class="qj-calMonthCell${dom === 5 ? " qj-calMonthCellToday" : ""}">
-                      <span class="qj-calMonthCellDom">${dom}</span>
-                      <ul class="qj-calMonthCellEvents">${chips}</ul>
+                    return `<div role="gridcell" class="np-calMonthCell${dom === 5 ? " np-calMonthCellToday" : ""}">
+                      <span class="np-calMonthCellDom">${dom}</span>
+                      <ul class="np-calMonthCellEvents">${chips}</ul>
                     </div>`;
                   })
                   .join("")}

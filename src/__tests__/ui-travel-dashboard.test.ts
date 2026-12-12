@@ -5,18 +5,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardView } from "@/components/qingjian/DashboardView";
-import { TravelBudget } from "@/components/qingjian/dashboard/TravelBudget";
-import { TravelCandidates } from "@/components/qingjian/dashboard/TravelCandidates";
-import { TravelDocuments } from "@/components/qingjian/dashboard/TravelDocuments";
-import { TravelItinerary } from "@/components/qingjian/dashboard/TravelItinerary";
-import { TravelOverview } from "@/components/qingjian/dashboard/TravelOverview";
-import { TravelPackingEmergency } from "@/components/qingjian/dashboard/TravelPackingEmergency";
-import { TravelSection } from "@/components/qingjian/dashboard/TravelSection";
-import { TravelStays } from "@/components/qingjian/dashboard/TravelStays";
-import { TravelTodos } from "@/components/qingjian/dashboard/TravelTodos";
-import { TravelTransport } from "@/components/qingjian/dashboard/TravelTransport";
-import { buildSampleTravelDashboard } from "@/components/qingjian/dashboard/fixtures/buildSampleTravelBlocks";
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import { TravelBudget } from "@/components/dashboard/travel/TravelBudget";
+import { TravelCandidates } from "@/components/dashboard/travel/TravelCandidates";
+import { TravelDocuments } from "@/components/dashboard/travel/TravelDocuments";
+import { TravelItinerary } from "@/components/dashboard/travel/TravelItinerary";
+import { TravelOverview } from "@/components/dashboard/travel/TravelOverview";
+import { TravelPackingEmergency } from "@/components/dashboard/travel/TravelPackingEmergency";
+import { TravelSection } from "@/components/dashboard/travel/TravelSection";
+import { TravelStays } from "@/components/dashboard/travel/TravelStays";
+import { TravelTodos } from "@/components/dashboard/travel/TravelTodos";
+import { TravelTransport } from "@/components/dashboard/travel/TravelTransport";
+import { buildSampleTravelDashboard } from "@/components/dashboard/fixtures/buildSampleTravelBlocks";
 import {
   TRAVEL_FAKE_BUDGET,
   TRAVEL_FAKE_CANDIDATES,
@@ -27,18 +27,18 @@ import {
   TRAVEL_FAKE_STAYS,
   TRAVEL_FAKE_TODOS,
   TRAVEL_FAKE_TRANSPORT,
-} from "@/components/qingjian/dashboard/fixtures/travelSampleData";
+} from "@/components/dashboard/fixtures/travelSampleData";
 import {
   isTravelCategory,
-} from "@/components/qingjian/dashboard/labels";
-import { parseTravelModel } from "@/components/qingjian/dashboard/parseTravelModel";
+} from "@/components/dashboard/shared/labels";
+import { parseTravelModel } from "@/components/dashboard/travel/parseTravelModel";
 import {
   formatTravelCountdown,
   formatTravelDateTime,
   formatTravelMoney,
   formatTravelRefTail,
   travelCountdownDays,
-} from "@/components/qingjian/dashboard/travelFormat";
+} from "@/components/dashboard/travel/travelFormat";
 import type {
   DashboardBlockPublic,
   DashboardSectionPublic,
@@ -352,7 +352,7 @@ describe("TravelSection layout", () => {
     expect(html).toContain("k-travel");
     expect(html).toContain("FAKE 周末短途");
     expect(html).toContain("示例市");
-    expect(html).not.toContain("qj-dashSectionHead");
+    expect(html).not.toContain("np-dashSectionHead");
   });
 
   it("itinerary tab panel content available via initialTab", () => {

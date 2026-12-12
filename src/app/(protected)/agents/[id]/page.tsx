@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { AgentDetailBanner } from "@/components/qingjian/AgentDetailBanner";
-import { AgentDetailTabs } from "@/components/qingjian/AgentDetailTabs";
-import { AgentProfilePanel } from "@/components/qingjian/AgentProfilePanel";
-import { AgentTokensPanel } from "@/components/qingjian/AgentTokensPanel";
-import { ItemList } from "@/components/qingjian/ItemList";
+import { AppShell } from "@/components/layout/AppShell";
+import { AgentDetailBanner } from "@/components/agents/AgentDetailBanner";
+import { AgentDetailTabs } from "@/components/agents/AgentDetailTabs";
+import { AgentProfilePanel } from "@/components/agents/AgentProfilePanel";
+import { AgentTokensPanel } from "@/components/agents/AgentTokensPanel";
+import { ItemList } from "@/components/items/ItemList";
 import { canonicalizeDashboardCategories } from "@/lib/dashboard/categories-hash";
 import { listDashboardWriters } from "@/lib/dashboard/writers";
 import { getAgentWithTokens } from "@/lib/owner-agent-tokens";
@@ -45,13 +45,13 @@ export default async function AgentDetailPage({ params }: PageProps) {
     return (
       <AppShell active="agents" counts={counts} siteName={siteName}>
         <AgentDetailBanner agent={agentWithTokens} />
-        <Suspense fallback={<p className={"qj-listHint"}>加载中…</p>}>
+        <Suspense fallback={<p className={"np-listHint"}>加载中…</p>}>
           <AgentDetailTabs
             itemsPanel={
               <ItemList items={result.items} emptyText="这位专员暂无事项" />
             }
             tokensPanel={
-              <div className={"qj-agentTokensTab"}>
+              <div className={"np-agentTokensTab"}>
                 <AgentProfilePanel agent={agentWithTokens} />
                 <AgentTokensPanel
                   initialAgents={[agentWithTokens]}

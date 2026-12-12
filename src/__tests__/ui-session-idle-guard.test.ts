@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionIdleGuard } from "@/components/qingjian/SessionIdleGuard";
+import { SessionIdleGuard } from "@/components/auth/SessionIdleGuard";
 import {
   IDLE_CONTINUE_LABEL,
   IDLE_GOT_IT_LABEL,

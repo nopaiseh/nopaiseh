@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 
-import { LoginForm } from "@/components/qingjian/LoginForm";
+import { LoginForm } from "@/components/auth/LoginForm";
 
 describe("login UI (registration removed)", () => {
   it("LoginForm shows passkey CTA without setup / 首次注册 link", () => {
@@ -15,7 +15,7 @@ describe("login UI (registration removed)", () => {
     );
     expect(html).toContain("使用通行密钥登录");
     expect(html).toContain('aria-label="nopaiseh"');
-    expect(html).toContain("qj-wordmarkFull");
+    expect(html).toContain("np-wordmarkFull");
     expect(html).toContain('src="/brand/nopaiseh-full.svg"');
     expect(html).not.toContain('href="/setup"');
     expect(html).not.toContain("首次注册");

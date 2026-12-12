@@ -17,21 +17,21 @@ const outPath = process.argv[3]
   : resolve(root, `tmp-c2-${range}.html`);
 
 const { DashboardView } = await import(
-  "../src/components/qingjian/DashboardView.tsx"
+  "../src/components/dashboard/DashboardView.tsx"
 );
 const { SAMPLE_DASHBOARD } = await import(
-  "../src/components/qingjian/dashboard/fixtures.ts"
+  "../src/components/dashboard/fixtures/index.ts"
 );
 const { CpfSection } = await import(
-  "../src/components/qingjian/dashboard/CpfSection.tsx"
+  "../src/components/dashboard/cpf/CpfSection.tsx"
 );
 const { parseCpfModel } = await import(
-  "../src/components/qingjian/dashboard/parseCpfModel.ts"
+  "../src/components/dashboard/cpf/parseCpfModel.ts"
 );
 
-const cssPath = resolve(root, "src/components/qingjian/qingjian.css");
+const cssPath = resolve(root, "src/app/theme.css");
 const globalsPath = resolve(root, "src/app/globals.css");
-const qjCss = readFileSync(cssPath, "utf8");
+const themeCss = readFileSync(cssPath, "utf8");
 const globals = readFileSync(globalsPath, "utf8");
 const rootMatch = globals.match(/:root\s*\{[\s\S]*?\n\}/);
 const rootCss = rootMatch ? rootMatch[0] : "";
@@ -46,7 +46,7 @@ const body =
     ? renderToStaticMarkup(
         createElement(
           "div",
-          { className: "qj-dash" },
+          { className: "np-dash" },
           createElement(
             "div",
             { className: "banner", role: "note" },
@@ -78,18 +78,18 @@ ${rootCss}
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: var(--qj-bg);
-  color: var(--qj-ink);
-  font-family: var(--qj-font-sans);
+  background: var(--np-bg);
+  color: var(--np-ink);
+  font-family: var(--np-font-sans);
   line-height: 1.5;
 }
-.qj-wrap { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; width: 100%; }
-.qj-app { min-height: 100dvh; background: var(--qj-bg); }
-${qjCss}
+.np-wrap { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; width: 100%; }
+.np-app { min-height: 100dvh; background: var(--np-bg); }
+${themeCss}
   </style>
 </head>
 <body>
-  <div class="qj-app"><main class="qj-wrap">${body}</main></div>
+  <div class="np-app"><main class="np-wrap">${body}</main></div>
 </body>
 </html>
 `;

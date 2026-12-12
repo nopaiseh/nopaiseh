@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AgentSealAvatar } from "@/components/qingjian/AgentSealAvatar";
-import { AgentSealCard } from "@/components/qingjian/AgentSealCard";
+import { AgentSealAvatar } from "@/components/agents/AgentSealAvatar";
+import { AgentSealCard } from "@/components/agents/AgentSealCard";
 import type { SisterCard } from "@/lib/read/data";
 
 describe("AgentSealAvatar badge", () => {
@@ -10,15 +10,15 @@ describe("AgentSealAvatar badge", () => {
     const html = renderToStaticMarkup(
       createElement(AgentSealAvatar, { name: "清辞", sortOrder: 8 }),
     );
-    expect(html).toContain("qj-sealAvatarWrap");
-    expect(html).not.toContain("qj-sealBadge");
+    expect(html).toContain("np-sealAvatarWrap");
+    expect(html).not.toContain("np-sealBadge");
   });
 
   it("shows number badge for sort_order > 8", () => {
     const html = renderToStaticMarkup(
       createElement(AgentSealAvatar, { name: "清辞", sortOrder: 9 }),
     );
-    expect(html).toContain("qj-sealBadge");
+    expect(html).toContain("np-sealBadge");
     expect(html).toContain('data-badge="9"');
     expect(html).toContain('aria-label="第 9 位"');
   });

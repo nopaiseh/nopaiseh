@@ -22,9 +22,9 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-import { ReadError, runErrorRetry } from "@/components/qingjian/ReadError";
-import { ProtectedReadError } from "@/components/qingjian/ProtectedReadError";
-import { AppShell } from "@/components/qingjian/AppShell";
+import { ReadError, runErrorRetry } from "@/components/layout/ReadError";
+import { ProtectedReadError } from "@/components/layout/ProtectedReadError";
+import { AppShell } from "@/components/layout/AppShell";
 import ProtectedError from "@/app/(protected)/error";
 import ItemDetailError from "@/app/(protected)/items/[id]/error";
 import { navTabFromPathname } from "@/lib/ui/labels";
@@ -42,8 +42,8 @@ describe("ReadError boundary UI", () => {
     expect(html).toContain("暂时读不到数据");
     expect(html).toContain("请稍后再试");
     expect(html).toContain("重试");
-    expect(html).toContain("qj-error");
-    expect(html).toContain("qj-errorRetry");
+    expect(html).toContain("np-error");
+    expect(html).toContain("np-errorRetry");
     expect(html).not.toContain("<main");
     expect(html).not.toContain("0 待批");
     expect(html).not.toContain("无未处理");
@@ -82,9 +82,9 @@ describe("ReadError boundary UI", () => {
       }),
     );
     for (const html of [protectedHtml, itemHtml]) {
-      expect(html).toContain("qj-app");
-      expect(html).toContain("qj-top");
-      expect(html).toContain("qj-brand");
+      expect(html).toContain("np-app");
+      expect(html).toContain("np-top");
+      expect(html).toContain("np-brand");
       expect(html).toContain('aria-label="nopaiseh"');
       expect(html).toContain("暂时读不到数据");
       expect(html).toContain("重试");
@@ -115,7 +115,7 @@ describe("AppShell landmark", () => {
         createElement("p", null, "内容"),
       ),
     );
-    expect(html).toContain("<main class=\"qj-wrap\"");
+    expect(html).toContain("<main class=\"np-wrap\"");
     expect(html.match(/<main/g)?.length ?? 0).toBe(1);
     expect(html).toContain("内容");
   });

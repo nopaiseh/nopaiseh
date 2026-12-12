@@ -74,27 +74,27 @@ function parseAgentBlocks(
     const m = sectionCss.match(re);
     expect(m, `missing ${section} block for data-ag=${token}`).toBeTruthy();
     const body = m![1]!;
-    const agHex = body.match(/--qj-ag:\s*(#[0-9a-fA-F]{6})\s*;/)?.[1];
-    const agVarGreen = /--qj-ag:\s*var\(--qj-green\)/.test(body);
+    const agHex = body.match(/--np-ag:\s*(#[0-9a-fA-F]{6})\s*;/)?.[1];
+    const agVarGreen = /--np-ag:\s*var\(--np-green\)/.test(body);
     const ag = agHex ?? (agVarGreen ? "#4a8f6e" : undefined);
     const outlineHex = body.match(
-      /--qj-ag-outline:\s*(#[0-9a-fA-F]{6})\s*;/,
+      /--np-ag-outline:\s*(#[0-9a-fA-F]{6})\s*;/,
     )?.[1];
-    const outlineVarGreen = /--qj-ag-outline:\s*var\(--qj-green\)/.test(body);
+    const outlineVarGreen = /--np-ag-outline:\s*var\(--np-green\)/.test(body);
     const outline =
       outlineHex ??
       (outlineVarGreen ? "#4a8f6e" : undefined) ??
       ag;
-    const inkHex = body.match(/--qj-ag-ink:\s*(#[0-9a-fA-F]{6})\s*;/)?.[1];
-    const inkVarGreen = /--qj-ag-ink:\s*var\(--qj-green\)/.test(body);
+    const inkHex = body.match(/--np-ag-ink:\s*(#[0-9a-fA-F]{6})\s*;/)?.[1];
+    const inkVarGreen = /--np-ag-ink:\s*var\(--np-green\)/.test(body);
     const ink =
       inkHex ?? (inkVarGreen ? "#4a8f6e" : undefined) ?? ag;
     const labelHex = body.match(
-      /--qj-ag-label:\s*(#[0-9a-fA-F]{6})\s*;/,
+      /--np-ag-label:\s*(#[0-9a-fA-F]{6})\s*;/,
     )?.[1];
-    expect(ag, `--qj-ag for ${token} (${section})`).toBeTruthy();
-    expect(outline, `--qj-ag-outline for ${token} (${section})`).toBeTruthy();
-    expect(ink, `--qj-ag-ink for ${token} (${section})`).toBeTruthy();
+    expect(ag, `--np-ag for ${token} (${section})`).toBeTruthy();
+    expect(outline, `--np-ag-outline for ${token} (${section})`).toBeTruthy();
+    expect(ink, `--np-ag-ink for ${token} (${section})`).toBeTruthy();
     out[token] = {
       ag: ag!,
       outline: outline!,
@@ -135,7 +135,7 @@ const DARK_SURFACE = "#1c221f";
 describe("Option A light-mode agent colour contrast", () => {
   const cssPath = resolve(
     process.cwd(),
-    "src/components/qingjian/qingjian.css",
+    "src/app/theme.css",
   );
   const css = readFileSync(cssPath, "utf8");
   const parsed = parseAgentBlocks(css, "light");
@@ -172,30 +172,30 @@ describe("Option A light-mode agent colour contrast", () => {
     }
   });
 
-  it("surface/tint consumers use --qj-ag-label; accents use outline fallback", () => {
+  it("surface/tint consumers use --np-ag-label; accents use outline fallback", () => {
     expect(css).toMatch(
-      /\.qj-boardCardAccent\s*\{[\s\S]*?background:\s*var\(--qj-ag-outline,\s*var\(--qj-ag\)\)/,
+      /\.np-boardCardAccent\s*\{[\s\S]*?background:\s*var\(--np-ag-outline,\s*var\(--np-ag\)\)/,
     );
     expect(css).toMatch(
-      /\.qj-sealCardAccent\s*\{[\s\S]*?background:\s*var\(--qj-ag-outline,\s*var\(--qj-ag\)\)/,
+      /\.np-sealCardAccent\s*\{[\s\S]*?background:\s*var\(--np-ag-outline,\s*var\(--np-ag\)\)/,
     );
     expect(css).toMatch(
-      /\.qj-boardCardSeal\s*\{[\s\S]*?border:\s*1\.5px\s+solid\s+var\(--qj-ag-outline,\s*var\(--qj-ag\)\)/,
+      /\.np-boardCardSeal\s*\{[\s\S]*?border:\s*1\.5px\s+solid\s+var\(--np-ag-outline,\s*var\(--np-ag\)\)/,
     );
     expect(css).toMatch(
-      /\.qj-boardCardSeal\s*\{[\s\S]*?color:\s*var\(--qj-ag-label\)/,
+      /\.np-boardCardSeal\s*\{[\s\S]*?color:\s*var\(--np-ag-label\)/,
     );
     expect(css).toMatch(
-      /\.qj-sealRole\s*\{[\s\S]*?color:\s*var\(--qj-ag-label\)/,
+      /\.np-sealRole\s*\{[\s\S]*?color:\s*var\(--np-ag-label\)/,
     );
     expect(css).toMatch(
-      /\.qj-agentBannerRole\s*\{[\s\S]*?color:\s*var\(--qj-ag-label\)/,
+      /\.np-agentBannerRole\s*\{[\s\S]*?color:\s*var\(--np-ag-label\)/,
     );
     expect(css).toMatch(
-      /\.qj-calMonthChip\s*\{[\s\S]*?color:\s*var\(--qj-ag-label\)/,
+      /\.np-calMonthChip\s*\{[\s\S]*?color:\s*var\(--np-ag-label\)/,
     );
     expect(css).toMatch(
-      /\.qj-sealCard,\s*\n\.qj-agentBanner,[\s\S]*?--qj-ag-label:\s*var\(--qj-ag-ink\)/,
+      /\.np-sealCard,\s*\n\.np-agentBanner,[\s\S]*?--np-ag-label:\s*var\(--np-ag-ink\)/,
     );
   });
 });
@@ -203,7 +203,7 @@ describe("Option A light-mode agent colour contrast", () => {
 describe("Option A dark-mode agent colours (match main swatches)", () => {
   const cssPath = resolve(
     process.cwd(),
-    "src/components/qingjian/qingjian.css",
+    "src/app/theme.css",
   );
   const css = readFileSync(cssPath, "utf8");
   const parsed = parseAgentBlocks(css, "dark");
@@ -216,9 +216,9 @@ describe("Option A dark-mode agent colours (match main swatches)", () => {
     }
   });
 
-  it("dark shared block sets --qj-ag-label to swatch (main role colour)", () => {
+  it("dark shared block sets --np-ag-label to swatch (main role colour)", () => {
     expect(css).toMatch(
-      /@media \(prefers-color-scheme: dark\)\s*\{[\s\S]*?--qj-ag-label:\s*var\(--qj-ag\)/,
+      /@media \(prefers-color-scheme: dark\)\s*\{[\s\S]*?--np-ag-label:\s*var\(--np-ag\)/,
     );
   });
 
@@ -236,7 +236,7 @@ describe("Option A dark-mode agent colours (match main swatches)", () => {
   it("label is swatch (not filled-seal ink); white surface text stays readable", () => {
     for (const token of AGENT_COLOUR_TOKENS) {
       const { ag, ink } = parsed[token]!;
-      const label = ag; // --qj-ag-label: var(--qj-ag) in dark
+      const label = ag; // --np-ag-label: var(--np-ag) in dark
       if (token === "white") {
         expect(ink).toBe("#121614");
         expect(label).toBe("#e8ece9");
@@ -253,9 +253,9 @@ describe("Option A dark-mode agent colours (match main swatches)", () => {
     }
   });
 
-  it("month-chip text uses --qj-ink and is ≥4.5:1 on 14% chip tint", () => {
+  it("month-chip text uses --np-ink and is ≥4.5:1 on 14% chip tint", () => {
     expect(css).toMatch(
-      /@media \(prefers-color-scheme: dark\)\s*\{[\s\S]*?\.qj-calMonthChip\s*\{[\s\S]*?color:\s*var\(--qj-ink\)/,
+      /@media \(prefers-color-scheme: dark\)\s*\{[\s\S]*?\.np-calMonthChip\s*\{[\s\S]*?color:\s*var\(--np-ink\)/,
     );
     for (const token of AGENT_COLOUR_TOKENS) {
       const { ag } = parsed[token]!;
@@ -272,7 +272,7 @@ describe("Option A dark-mode agent colours (match main swatches)", () => {
 describe("M1 mobile month calendar CSS", () => {
   const cssPath = resolve(
     process.cwd(),
-    "src/components/qingjian/qingjian.css",
+    "src/app/theme.css",
   );
   const css = readFileSync(cssPath, "utf8");
 
@@ -283,17 +283,17 @@ describe("M1 mobile month calendar CSS", () => {
     expect(mobile, "M1 mobile block").toBeTruthy();
     const body = mobile![1]!;
     expect(body).toMatch(
-      /\.qj-calMonthCell\s*\{[\s\S]*?min-height:\s*3\.5rem/,
+      /\.np-calMonthCell\s*\{[\s\S]*?min-height:\s*3\.5rem/,
     );
-    expect(body).toMatch(/\.qj-calMonthChip\s*\{[\s\S]*?font-size:\s*0\.6rem/);
+    expect(body).toMatch(/\.np-calMonthChip\s*\{[\s\S]*?font-size:\s*0\.6rem/);
     expect(body).toMatch(
-      /\.qj-calMonthChip\s*>\s*span\[aria-hidden\]\s*\{[\s\S]*?display:\s*none/,
+      /\.np-calMonthChip\s*>\s*span\[aria-hidden\]\s*\{[\s\S]*?display:\s*none/,
     );
   });
 
   it("bumps HomeCalendar weekday labels to 0.8125rem", () => {
     expect(css).toMatch(
-      /\.qj-homeCalDow\s*\{[\s\S]*?font-size:\s*0\.8125rem/,
+      /\.np-homeCalDow\s*\{[\s\S]*?font-size:\s*0\.8125rem/,
     );
   });
 });

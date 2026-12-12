@@ -5,26 +5,26 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardView } from "@/components/qingjian/DashboardView";
-import { SubscriptionSection } from "@/components/qingjian/dashboard/SubscriptionSection";
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import { SubscriptionSection } from "@/components/dashboard/subscription/SubscriptionSection";
 import {
   buildSampleSubscriptionDashboard,
   buildSampleSubscriptionSection,
-} from "@/components/qingjian/dashboard/fixtures/buildSampleSubscriptionBlocks";
+} from "@/components/dashboard/fixtures/buildSampleSubscriptionBlocks";
 import {
   formatSubAmountWithSgdNote,
   formatSubMoney,
   formatSubSgd,
   SUB_EMPTY,
-} from "@/components/qingjian/dashboard/subscriptionFormat";
+} from "@/components/dashboard/subscription/subscriptionFormat";
 import {
   categoryLabel,
   isSubscriptionCategory,
-} from "@/components/qingjian/dashboard/labels";
+} from "@/components/dashboard/shared/labels";
 import {
   parseSubscriptionModel,
   subscriptionParserCoveredBlockKeys,
-} from "@/components/qingjian/dashboard/parseSubscriptionModel";
+} from "@/components/dashboard/subscription/parseSubscriptionModel";
 import { SUBSCRIPTION_BLOCK_KEYS } from "@/lib/subscription-block-keys";
 
 describe("subscription labels", () => {
@@ -139,7 +139,7 @@ describe("SubscriptionSection render scenarios (FAKE)", () => {
     expect(html).toContain("其他卡");
     expect(html).toContain("未明");
     // Must not fall through to generic section heading alone
-    expect(html).not.toContain("qj-dashBlocks");
+    expect(html).not.toContain("np-dashBlocks");
   });
 
   it("exposes semantic headings and sortable controls", () => {

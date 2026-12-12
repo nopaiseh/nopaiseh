@@ -1,5 +1,5 @@
 /**
- * When a .qj-overlay is open, mark other body children inert so assistive tech
+ * When a .np-overlay is open, mark other body children inert so assistive tech
  * and focus cannot reach the background. Shared by ConfirmSheet, AddDevicePanel,
  * IdleTimeoutDialog, and ArchivedAgentsSheet.
  *
@@ -30,7 +30,7 @@ export function applyOverlayBackgroundInert(
   const thisMarked: HTMLElement[] = [];
   for (const child of Array.from(document.body.children)) {
     if (!(child instanceof HTMLElement)) continue;
-    if (child.classList.contains("qj-overlay")) continue;
+    if (child.classList.contains("np-overlay")) continue;
     if (overlayEl && (child === overlayEl || child.contains(overlayEl))) {
       continue;
     }

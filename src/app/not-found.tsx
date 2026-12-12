@@ -8,11 +8,29 @@ export default async function NotFound() {
   await connection();
 
   return (
-    <main className={"qj-login"}>
-      <div className={"qj-loginBox"}>
-        <h1 className={"qj-loginBrand"}>未找到</h1>
-        <p className={"qj-lockMsg"}>页面不存在或已移除。</p>
-        <Link href="/" className={"qj-passkeyBtn"}>
+    <main
+      un-min="h-dvh"
+      un-flex="~"
+      un-items="center"
+      un-justify="center"
+      un-bg="np-bg-soft"
+      un-p="6"
+    >
+      <div un-flex="~ col" un-items="center" un-gap="8" un-text="center">
+        <h1
+          un-m="0"
+          un-flex="~"
+          un-justify="center"
+          un-items="center"
+          un-text="np-green-deep"
+          un-leading="none"
+        >
+          未找到
+        </h1>
+        <p un-m="0" un-text="[0.9375rem] np-muted" un-max="w-64">
+          页面不存在或已移除。
+        </p>
+        <Link href="/" className="u-btn-primary">
           回到今日
         </Link>
       </div>

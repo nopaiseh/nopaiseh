@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { ItemList } from "@/components/qingjian/ItemList";
+import { AppShell } from "@/components/layout/AppShell";
+import { ItemList } from "@/components/items/ItemList";
 import { loadItemsByKind } from "@/lib/read";
 import { ONE_BY_ONE_HINT } from "@/lib/ui/labels";
 import { loadShellData, withUiReadGuard } from "@/lib/ui/page-helpers";
@@ -17,9 +17,9 @@ export default async function PendingPage() {
 
     return (
       <AppShell active="pending" counts={counts} siteName={siteName}>
-        <div className={"qj-pageTitleRow"}>
+        <div className={"np-pageTitleRow"}>
           <h1>待批</h1>
-          <p className={"qj-listHint"}>
+          <p className={"np-listHint"}>
             {counts.approval} 件未处理 · {ONE_BY_ONE_HINT}
           </p>
         </div>

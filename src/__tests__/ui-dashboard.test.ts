@@ -1,14 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardView } from "@/components/qingjian/DashboardView";
-import { splitConclusion } from "@/components/qingjian/dashboard/CpfConclusion";
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import { splitConclusion } from "@/components/dashboard/cpf/CpfConclusion";
 import {
   CpfProgress,
   ratioPct,
   resolveRetirementStatuses,
-} from "@/components/qingjian/dashboard/CpfProgress";
-import { CpfSection } from "@/components/qingjian/dashboard/CpfSection";
+} from "@/components/dashboard/cpf/CpfProgress";
+import { CpfSection } from "@/components/dashboard/cpf/CpfSection";
 import {
   accrueFromActualMonths,
   applyMaOverflow,
@@ -18,7 +18,7 @@ import {
   projectNextMonths,
   stepProjectedMonth,
   withNearTermProjection,
-} from "@/components/qingjian/dashboard/cpfProjection";
+} from "@/components/dashboard/cpf/cpfProjection";
 import {
   StackedTrendChart,
   buildTwelveMonthXLabels,
@@ -26,38 +26,38 @@ import {
   sortTrendPointsByTime,
   yearEndMs,
   xPositionsForDates,
-} from "@/components/qingjian/dashboard/StackedTrendChart";
+} from "@/components/dashboard/shared/StackedTrendChart";
 import {
   parseCpfModel,
   reachedFrsFromTier,
-} from "@/components/qingjian/dashboard/parseCpfModel";
-import { parseMissingYears, parseTextPayload } from "@/components/qingjian/dashboard/parse";
-import { MissingYearStripe } from "@/components/qingjian/dashboard/EmptyBlock";
+} from "@/components/dashboard/cpf/parseCpfModel";
+import { parseMissingYears, parseTextPayload } from "@/components/dashboard/shared/parse";
+import { MissingYearStripe } from "@/components/dashboard/shared/EmptyBlock";
 import {
   formatMoney,
   formatWan,
   parsePointTime,
   parseTrendPointTime,
   progressFill,
-} from "@/components/qingjian/dashboard/format";
+} from "@/components/dashboard/shared/format";
 import {
   C2_BAL,
   C2_EXCEED_FRS,
   C2_MONTHS,
   C2_PROJ,
   C2_TOTAL,
-} from "@/components/qingjian/dashboard/fixtures/c2SampleData";
+} from "@/components/dashboard/fixtures/c2SampleData";
 import {
   C2_MARKER_ONLY_DASHBOARD,
   EMPTY_DASHBOARD,
   SAMPLE_DASHBOARD,
-} from "@/components/qingjian/dashboard/fixtures";
+} from "@/components/dashboard/fixtures";
 import {
   isDashboardEmpty,
   sortSectionsForView,
-} from "@/components/qingjian/dashboard/sortSections";
-import { PROJECTION_NOTE } from "@/components/qingjian/dashboard/labels";
-import { CPF_COLORS } from "@/components/qingjian/dashboard/cpfTheme";
+} from "@/components/dashboard/shared/sortSections";
+import { PROJECTION_NOTE } from "@/components/dashboard/shared/labels";
+import { CPF_COLORS } from "@/components/dashboard/cpf/cpfTheme";
 import type {
   DashboardBlockPublic,
   DashboardSectionPublic,

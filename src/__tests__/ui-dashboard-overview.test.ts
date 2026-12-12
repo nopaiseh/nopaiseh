@@ -15,9 +15,9 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-import { DashboardDetailHeader } from "@/components/qingjian/DashboardDetailHeader";
-import { DashboardOverview } from "@/components/qingjian/DashboardOverview";
-import { DashboardView } from "@/components/qingjian/DashboardView";
+import { DashboardDetailHeader } from "@/components/dashboard/DashboardDetailHeader";
+import { DashboardOverview } from "@/components/dashboard/DashboardOverview";
+import { DashboardView } from "@/components/dashboard/DashboardView";
 import {
   OVERVIEW_BACK_LABEL,
   OVERVIEW_EMPTY_HINT,
@@ -29,12 +29,12 @@ import {
   findSectionsByCategory,
   mergeSectionBlocks,
   normalizeCategory,
-} from "@/components/qingjian/dashboard/boardSummary";
-import { parseCpfModel } from "@/components/qingjian/dashboard/parseCpfModel";
+} from "@/components/dashboard/shared/boardSummary";
+import { parseCpfModel } from "@/components/dashboard/cpf/parseCpfModel";
 import {
   EMPTY_DASHBOARD,
   SAMPLE_DASHBOARD,
-} from "@/components/qingjian/dashboard/fixtures";
+} from "@/components/dashboard/fixtures";
 import type {
   DashboardBlockPublic,
   DashboardSectionPublic,
@@ -317,7 +317,7 @@ describe("dashboard overview grid", () => {
       }),
     );
     expect(html).toContain(OVERVIEW_PAGE_TITLE);
-    expect(html).toContain("qj-boardGrid");
+    expect(html).toContain("np-boardGrid");
     expect(html).toContain('href="/dashboard/cpf"');
     expect(html).toContain('href="/dashboard/travel"');
     expect(html).toContain("公积金");
@@ -337,7 +337,7 @@ describe("dashboard overview grid", () => {
     expect(html).toContain(OVERVIEW_EMPTY_TITLE);
     expect(html).toContain(OVERVIEW_EMPTY_HINT);
     expect(html).toContain('role="status"');
-    expect(html).not.toContain("qj-boardCard");
+    expect(html).not.toContain("np-boardCard");
     expect(html).not.toContain("/dashboard/");
   });
 
@@ -359,7 +359,7 @@ describe("dashboard detail back link", () => {
     const html = renderToStaticMarkup(createElement(DashboardDetailHeader));
     expect(html).toContain(OVERVIEW_BACK_LABEL);
     expect(html).toContain('href="/"');
-    expect(html).toContain("qj-dashBack");
+    expect(html).toContain("np-dashBack");
   });
 });
 

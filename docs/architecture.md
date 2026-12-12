@@ -23,7 +23,7 @@
 | `webauthn_registration` | 单行：`open` **默认 false**；`one_time_token_hash`；历史列 `bootstrap_consumed_at` / `consumed_setup_grant_jti` 仍在库中（首次登记路径已从应用层移除，无新写入） |
 | `webauthn_challenges` | 短时 challenge；注册挑战带 `authorized=true` |
 | `login_attempts` | 只按 IP 锁定；凭据 / 全站只告警；`auth_options` 限流计数 |
-| `revoked_sessions` | 已吊销会话 JWT `jti` + `expires_at`；登出写入；各实例对「未吊销」有约 45s 正缓存（跨实例延迟见下） |
+| `revoked_sessions` | 已吊销会话 JWT `jti` + `expires_at`；登出写入；各实例对「未吊销」有约 10s 正缓存（敏感写接口走 `freshRevocation: true` 绕过缓存） |
 | `stale_items` | open 且 7 天无活动（`security_invoker`） |
 
 全部表 RLS 开启，不给 anon/authenticated 策略。`item_events` 对 service_role 收回 UPDATE/DELETE/TRUNCATE。函数均 `SET search_path = public, pg_temp`。
@@ -34,7 +34,7 @@
 
 1. **首次登记已关闭**：`/setup`、`/setup/confirm`、`/api/auth/setup/*` 一律 **404**。无魔法链接、无 setup-grant、应用层不再走 `bootstrap` 模式。
 2. **新设备（已登录 invite）**：已登录 + 现场 passkey → `POST /api/auth/register/invite` 签发短时一次性令牌；新设备持令牌调用 `POST /api/auth/register/options`（`one_time`）→ WebAuthn 登记 → `verify`。`pubKeyCredParams` **仅** ES256 (`-7`) 与 RS256 (`-257`)，禁止 ML-DSA-44 (`-48`)。`residentKey` 仍为 `required`。顶部导航「添加新设备」（`AddDevicePanel`）提供签发与复制入口。
-3. **登录**：会话 cookie **闲置 30 分钟**（`SESSION_IDLE_MS`；cookie `maxAge` 与 JWT `exp` 为 `min(闲置窗口, 距 7 天绝对上限剩余)`），绝对上限 7 天（`iat` 首次签发，滑动续期不改 `iat`）。登出写 `revoked_sessions`（按 JWT `jti`）并清 cookie；proxy / `requireSession` 在滑动续期前查吊销。为减库压，各实例对「未吊销」结果有约 **45 秒**内存正缓存（`SESSION_NOT_REVOKED_CACHE_TTL_MS`）：本实例登出会立刻 `invalidate` 本地缓存，但**其它实例上已吊销会话仍可能最多约 45 秒可用**，直到该实例缓存过期后再查库。锁定逻辑集中 `evaluateLoginLockout`（只按 IP 锁 15 分钟；凭据与全站失败只告警——options 未登录可拿到凭据 ID，按凭据锁会被换 IP 锁死主人）。认证与登记均使用**唯一** `WEBAUTHN_RP_ID`（默认 `nopaiseh.com`）；`expectedOrigin` 为 `WEBAUTHN_ORIGINS` 列表（默认仅 `https://nopaiseh.com`）。不再按 Host 选取 rpID，亦无遗留 desk rpID。
+3. **登录**：会话 cookie **闲置 30 分钟**（`SESSION_IDLE_MS`；cookie `maxAge` 与 JWT `exp` 为 `min(闲置窗口, 距 7 天绝对上限剩余)`），绝对上限 7 天（`iat` 首次签发，滑动续期不改 `iat`）。登出写 `revoked_sessions`（按 JWT `jti`）并清 cookie；proxy / `requireSession` 在滑动续期前查吊销。为减库压，各实例对「未吊销」结果有约 **10 秒**内存正缓存（`SESSION_NOT_REVOKED_CACHE_TTL_MS`）：本实例登出会立刻 `invalidate` 本地缓存，敏感写接口传 `freshRevocation: true` 绕过缓存，但**其它实例上非敏感请求仍可能最多约 10 秒可用**，直到该实例缓存过期后再查库。锁定逻辑集中 `evaluateLoginLockout`（只按 IP 锁 15 分钟；凭据与全站失败只告警——options 未登录可拿到凭据 ID，按凭据锁会被换 IP 锁死主人）。认证与登记均使用**唯一** `WEBAUTHN_RP_ID`（默认 `nopaiseh.com`）；`expectedOrigin` 为 `WEBAUTHN_ORIGINS` 列表（默认仅 `https://nopaiseh.com`）。不再按 Host 选取 rpID，亦无遗留 desk rpID。
 4. **会话探测 / 续期（闲置警告 UI）**：同域 + 登录态。`GET /api/auth/session` 只返回 `{ expiresAt }`（闲置截止与 7 天绝对上限取较早者，ms epoch），**不续期**；同域 Origin 或（无 Origin 且 `Sec-Fetch-Site: same-origin`，如 Firefox 同源 GET）放行；跨域 / `Origin: null` / 无同域 Sec-Fetch-Site → 403；响应一律 `Cache-Control: no-store`。`POST /api/auth/session` 计为用户活动、滑动续期并写 cookie，同样只返回新的 `{ expiresAt }`（仍要求严格同域 Origin）。未登录 → 401。响应不含会话内容、`sub`/`iat`/`lastActivity` 或其它标识。登出仍用 `POST /api/auth/logout`（写 `revoked_sessions` + 清 cookie；跨实例吊销延迟见上）。
 5. **决定 / 所有者操作 step-up**：须带 `content_hash` 或动作绑定；挑战抢占；前端只见通用错误。step-up 选项与登录共用同一 rpID。
 6. **丢失全部 passkey**：无自助恢复。须在 Supabase 侧人工介入（例如 SQL 写入 invite one-time token 或新凭据）后再登录。
@@ -80,7 +80,7 @@ AAD：`dashboard_blocks:{id}:payload:v{N}`（与 items 共用密钥环；按信�
 
 ## 防护
 
-- `src/proxy.ts`：`SESSION_SECRET` 缺失或短于 32 字节一律拒绝；静态资源白名单；未登录页面 → `/login`、API → 401；若请求带过期/无效/已吊销 `xjg_session` 则在 401/重定向上**清除该 cookie**。滑动续期前查 `revoked_sessions`（确认吊销 → 拒绝；查库失败 → 放行但不续期）；「未吊销」正缓存约 45s/实例，故其它实例上吊销可能最多约 45 秒后才生效。**会话滑动续期在此写 cookie**（页面内不可 `cookies().set`）。**用户活动**才续期：真实导航与用户发起的受保护 API。**不续期**：带 `next-router-prefetch` / `purpose: prefetch`（及 `sec-purpose` / `x-middleware-prefetch`）的预取、`/_next/static`·image、公开静态/manifest/icons、公开登录与 agent API、健康检查路径、以及 `/api/auth/session`（GET 只读；POST 在路由内显式续期）。`auth-guard` 只验不续期。
+- `src/proxy.ts`：`SESSION_SECRET` 缺失或短于 32 字节一律拒绝；静态资源白名单；未登录页面 → `/login`、API → 401；若请求带过期/无效/已吊销 `xjg_session` 则在 401/重定向上**清除该 cookie**。滑动续期前查 `revoked_sessions`（确认吊销 → 拒绝；查库失败 → 放行但不续期）；「未吊销」正缓存约 10s/实例，故其它实例上非敏感请求可能最多约 10 秒后才生效。**会话滑动续期在此写 cookie**（页面内不可 `cookies().set`）。**用户活动**才续期：真实导航与用户发起的受保护 API。**不续期**：带 `next-router-prefetch` / `purpose: prefetch`（及 `sec-purpose` / `x-middleware-prefetch`）的预取、`/_next/static`·image、公开静态/manifest/icons、公开登录与 agent API、健康检查路径、以及 `/api/auth/session`（GET 只读；POST 在路由内显式续期）。`auth-guard` 只验不续期。
 - CSP：proxy 每请求生成 nonce，`script-src 'self' 'nonce-…' 'strict-dynamic'`（生产无 unsafe-inline/unsafe-eval），经 `x-nonce` 交给 Next。受保护页 / `not-found` / 登录等**全动态**（先 `connection()`/`cookies()` 再判密钥），避免无密钥构建固化跳转；页面不用 `style={{}}`。
 - `(protected)/layout` 再验会话（只校验，不续期）。
 - Cookie 写操作校验 Origin；登录/注册 options 库内限流；登录失败计数经 `record_login_failure_atomic` 原子 upsert（读锁定状态或 RPC 失败则 fail closed；`locked` 时 verify 返回 429）。
@@ -137,13 +137,18 @@ AAD：`dashboard_blocks:{id}:payload:v{N}`（与 items 共用密钥环；按信�
 
 Next.js App Router + TypeScript strict + UnoCSS（presetWind4 + presetAttributify）+ Supabase JS + SimpleWebAuthn + Vitest 5 + GitHub Actions。
 
+### 前端目录结构
+
+- `src/app/globals.css` / `src/app/theme.css`：亮/暗主题变量（`--np-*`）、全局 reset，以及必须保留的手写样式（`[data-ag]` 动态配色表、跨看板共享基础类、SVG 图表、390px 移动端表格转卡片）。
+- `src/components/` 按业务域分组：`brand/`、`layout/`、`auth/`、`items/`、`agents/`、`calendar/`、`dashboard/`（下分 `shared/`、`cpf/`、`bank/`、`travel/`、`subscription/`、`fixtures/`）。
+
 ### 样式约定
 
 - **N1** 属性一律带 `un-` 前缀；值写字符串，空值写 `=""`（`un-antialiased=""`），禁止 `<div un-flex>`（React 会丢掉并告警，样式静默失效）。
-- **N2** 状态/响应式用变体属性：`un-hover="bg-…"`、`un-sm="p-6"`；不用 `hover:(…)` 分组、不用 `sm:p-6=` 命名空间属性。
-- **N3** 手写类 `qj-*`/`k-*` 与无前缀手写类（`chip/card/opt/on/…`）留在 `className`，不搬进属性；动态拼接的 className 不动。
+- **N2** 状态/响应式用变体属性：`un-hover="bg-…"`、`un-sm="p-6"`（自定义断点见 `uno.config.ts`：`xs` 421px、`sm720` 720px、`nav` 900px）；不用 `hover:(…)` 分组、不用 `sm:p-6=` 命名空间属性。
+- **N3** 手写类 `np-*`/`k-*` 与无前缀手写类（`chip/card/opt/on/…`）及 UnoCSS 组合快捷类 `u-*` 留在 `className`，不搬进属性；动态拼接的 className 不动。
 - **N4** 同一元素同一 CSS 属性要么手写类要么属性，不要两边都写。
 - **N5** 属性只写在原生 DOM 元素/`next/link`/`next/image` 上，不写在自定义 React 组件上（除非该组件透传 `...rest`）。
-- **N6** 颜色只引用 `var(--qj-*)`，禁字面色值（暗色模式靠 `prefers-color-scheme` 改变量）。
+- **N6** 颜色只引用 `var(--np-*)` 或 `uno.config.ts` 映射到变量的 `np-*` 主题色，禁字面色值（暗色模式靠 `prefers-color-scheme` 改变量）。
 - **N7** 不得引入 `style={…}` 内联样式（CSP `style-src 'self' 'nonce-…'`）；`html`/`body` 上的 `un-*` 属性是静态属性，不违反 CSP。
-- **N8** 新增手写无前缀类名前先跑撞名守卫（`src/__tests__/uno-collision.test.ts`）；`src/lib/overlay-inert.ts` 依赖 `qj-overlay` 类名，类名不可改成属性。
+- **N8** 新增手写无前缀类名前先跑撞名守卫（`src/__tests__/uno-collision.test.ts`）；`src/lib/ui/overlay-inert.ts` 依赖 `np-overlay` 类名，类名不可改成属性。

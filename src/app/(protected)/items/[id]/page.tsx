@@ -1,15 +1,15 @@
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { DecisionPanel } from "@/components/qingjian/DecisionPanel";
-import { EventTimeline } from "@/components/qingjian/EventTimeline";
-import { SourceLink } from "@/components/qingjian/SourceLink";
+import { AppShell } from "@/components/layout/AppShell";
+import { DecisionPanel } from "@/components/items/DecisionPanel";
+import { EventTimeline } from "@/components/items/EventTimeline";
+import { SourceLink } from "@/components/items/SourceLink";
 import {
   ProjectChip,
   ReadChip,
   StatusChip,
   WarnChip,
-} from "@/components/qingjian/StatusChip";
+} from "@/components/items/StatusChip";
 import { isValidUuid, loadAgents, loadItemDetail } from "@/lib/read";
 import { formatDueDate, formatShortDate } from "@/lib/ui/format";
 import { INVALIDATED_APPROVAL_LABEL } from "@/lib/ui/labels";
@@ -51,8 +51,8 @@ export default async function ItemDetailPage({ params }: PageProps) {
 
     return (
       <AppShell active={activeTab} counts={counts} siteName={siteName}>
-        <article className={"qj-detail"}>
-          <div className={"qj-kicker"}>
+        <article un-max="w-[720px]">
+          <div un-flex="~ wrap" un-gap="2" un-mb="3">
             <StatusChip status={item.status} />
             <ProjectChip project={item.project} />
             {item.result_read != null ? (
@@ -63,32 +63,60 @@ export default async function ItemDetailPage({ params }: PageProps) {
             ) : null}
           </div>
 
-          <h1 className={"qj-ttl"}>{item.title}</h1>
+          <h1 un-m="0" un-text="[1.45rem]" un-font="bold" un-leading="[1.35]">
+            {item.title}
+          </h1>
 
-          <div className={"qj-facts"}>
+          <div
+            un-flex="~ wrap"
+            un-gap="x-4 y-2"
+            un-mt="3"
+            un-mb="4"
+            un-text="[0.875rem] np-muted"
+          >
             <span>
-              <span className={"qj-lbl"}>负责</span>
+              <span un-mr="1" un-text="np-muted">
+                负责
+              </span>
               {item.agent_name}
             </span>
             {item.due_at ? (
               <span>
-                <span className={"qj-lbl"}>截止</span>
+                <span un-mr="1" un-text="np-muted">
+                  截止
+                </span>
                 {formatDueDate(item.due_at)}
               </span>
             ) : null}
             {item.source_url ? (
               <span>
-                <span className={"qj-lbl"}>来源</span>
-                <SourceLink url={item.source_url} />
+                <span un-mr="1" un-text="np-muted">
+                  来源
+                </span>
+                <SourceLink
+                  url={item.source_url}
+                  className="text-np-green underline underline-offset-2"
+                />
               </span>
             ) : null}
             <span>
-              <span className={"qj-lbl"}>最近活动</span>
+              <span un-mr="1" un-text="np-muted">
+                最近活动
+              </span>
               {formatShortDate(item.last_activity_at)}
             </span>
           </div>
 
-          {item.body ? <div className={"qj-body"}>{item.body}</div> : null}
+          {item.body ? (
+            <div
+              un-m="0"
+              un-mb="4"
+              un-text="[0.975rem] np-ink"
+              un-leading="[1.7]"
+            >
+              {item.body}
+            </div>
+          ) : null}
 
           <DecisionPanel item={item} />
 

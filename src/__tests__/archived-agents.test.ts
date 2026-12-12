@@ -324,7 +324,7 @@ describe("ArchivedAgentsSheet", () => {
 
   it("renders nothing when there are no archived agents", async () => {
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
     const html = renderToStaticMarkup(
       createElement(ArchivedAgentsSheet, {
@@ -349,7 +349,7 @@ describe("ArchivedAgentsSheet", () => {
     }));
 
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
 
     act(() => {
@@ -371,7 +371,7 @@ describe("ArchivedAgentsSheet", () => {
     });
 
     const trigger = container.querySelector(
-      ".qj-archivedTrigger",
+      ".np-archivedTrigger",
     ) as HTMLButtonElement;
     expect(trigger).toBeTruthy();
     expect(trigger.textContent).toContain("已归档 1");
@@ -386,7 +386,7 @@ describe("ArchivedAgentsSheet", () => {
       "恢复后会出现在专员名册中；已吊销的令牌不会自动恢复，需重新签发。恢复后看板写权限也需重新添加。",
     );
     expect(container.textContent).toContain("江澄漪");
-    expect(container.querySelector(".qj-overlay")).toBeTruthy();
+    expect(container.querySelector(".np-overlay")).toBeTruthy();
 
     const unarchiveBtn = container.querySelector(
       'button[aria-label="取消归档江澄漪"]',
@@ -398,8 +398,8 @@ describe("ArchivedAgentsSheet", () => {
 
     expect(container.textContent).toContain("确认取消归档");
     expect(container.textContent).toContain("验证并恢复");
-    expect(container.querySelector(".qj-need")).toBeTruthy();
-    expect(container.querySelector(".qj-fpMark")).toBeTruthy();
+    expect(container.querySelector(".np-need")).toBeTruthy();
+    expect(container.querySelector(".np-fpMark")).toBeTruthy();
   });
 
   it("announces restore success via polite live region", async () => {
@@ -428,7 +428,7 @@ describe("ArchivedAgentsSheet", () => {
     }));
 
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
 
     act(() => {
@@ -450,7 +450,7 @@ describe("ArchivedAgentsSheet", () => {
     });
 
     const trigger = container.querySelector(
-      ".qj-archivedTrigger",
+      ".np-archivedTrigger",
     ) as HTMLButtonElement;
     await act(async () => {
       trigger.click();
@@ -499,7 +499,7 @@ describe("ArchivedAgentsSheet", () => {
     }));
 
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
 
     act(() => {
@@ -521,7 +521,7 @@ describe("ArchivedAgentsSheet", () => {
     });
 
     const trigger = container.querySelector(
-      ".qj-archivedTrigger",
+      ".np-archivedTrigger",
     ) as HTMLButtonElement;
     await act(async () => {
       trigger.click();
@@ -557,7 +557,7 @@ describe("ArchivedAgentsSheet", () => {
     }));
 
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
 
     act(() => {
@@ -579,7 +579,7 @@ describe("ArchivedAgentsSheet", () => {
     });
 
     const trigger = container.querySelector(
-      ".qj-archivedTrigger",
+      ".np-archivedTrigger",
     ) as HTMLButtonElement;
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
@@ -588,7 +588,7 @@ describe("ArchivedAgentsSheet", () => {
       trigger.click();
     });
     await flush();
-    expect(container.querySelector(".qj-overlay")).toBeTruthy();
+    expect(container.querySelector(".np-overlay")).toBeTruthy();
 
     await act(async () => {
       document.dispatchEvent(
@@ -599,7 +599,7 @@ describe("ArchivedAgentsSheet", () => {
     });
     await flush();
 
-    expect(container.querySelector(".qj-overlay")).toBeNull();
+    expect(container.querySelector(".np-overlay")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -624,7 +624,7 @@ describe("ArchivedAgentsSheet", () => {
     }));
 
     const { ArchivedAgentsSheet } = await import(
-      "@/components/qingjian/ArchivedAgentsSheet"
+      "@/components/agents/ArchivedAgentsSheet"
     );
 
     act(() => {
@@ -646,7 +646,7 @@ describe("ArchivedAgentsSheet", () => {
     });
 
     const trigger = container.querySelector(
-      ".qj-archivedTrigger",
+      ".np-archivedTrigger",
     ) as HTMLButtonElement;
     trigger.focus();
     await act(async () => {
@@ -671,7 +671,7 @@ describe("ArchivedAgentsSheet", () => {
     await flush();
 
     // Last row removed → trigger gone; close sheet → focus page title.
-    expect(container.querySelector(".qj-archivedTrigger")).toBeNull();
+    expect(container.querySelector(".np-archivedTrigger")).toBeNull();
     await act(async () => {
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),

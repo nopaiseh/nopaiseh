@@ -85,16 +85,16 @@ async function serveFile(filePath) {
 }
 
 async function readAgentVars(page, ag) {
-  return page.locator(`.qj-sealCard[data-ag="${ag}"]`).evaluate((el) => {
+  return page.locator(`.np-sealCard[data-ag="${ag}"]`).evaluate((el) => {
     const cs = getComputedStyle(el);
-    const role = el.querySelector(".qj-sealRole");
-    const accent = el.querySelector(".qj-sealCardAccent");
-    const avatar = el.querySelector(".qj-sealAvatar");
+    const role = el.querySelector(".np-sealRole");
+    const accent = el.querySelector(".np-sealCardAccent");
+    const avatar = el.querySelector(".np-sealAvatar");
     return {
-      ag: cs.getPropertyValue("--qj-ag").trim(),
-      outline: cs.getPropertyValue("--qj-ag-outline").trim(),
-      ink: cs.getPropertyValue("--qj-ag-ink").trim(),
-      label: cs.getPropertyValue("--qj-ag-label").trim(),
+      ag: cs.getPropertyValue("--np-ag").trim(),
+      outline: cs.getPropertyValue("--np-ag-outline").trim(),
+      ink: cs.getPropertyValue("--np-ag-ink").trim(),
+      label: cs.getPropertyValue("--np-ag-label").trim(),
       roleColor: role ? getComputedStyle(role).color : "",
       accentBg: accent ? getComputedStyle(accent).backgroundColor : "",
       avatarBorder: avatar ? getComputedStyle(avatar).borderColor : "",
@@ -113,20 +113,20 @@ async function checkPage(page, { width, colorScheme, label, compareMain }) {
     for (const [ag, expected] of Object.entries(EXPECTED_LIGHT)) {
       const got = await readAgentVars(page, ag);
       if (got.ag.toLowerCase() !== expected.ag) {
-        failures.push(`${label} ${ag} --qj-ag ${got.ag} != ${expected.ag}`);
+        failures.push(`${label} ${ag} --np-ag ${got.ag} != ${expected.ag}`);
       }
       if (got.outline.toLowerCase() !== expected.outline) {
         failures.push(
-          `${label} ${ag} --qj-ag-outline ${got.outline} != ${expected.outline}`,
+          `${label} ${ag} --np-ag-outline ${got.outline} != ${expected.outline}`,
         );
       }
       if (got.ink.toLowerCase() !== expected.ink) {
-        failures.push(`${label} ${ag} --qj-ag-ink ${got.ink} != ${expected.ink}`);
+        failures.push(`${label} ${ag} --np-ag-ink ${got.ink} != ${expected.ink}`);
       }
       // Light label follows ink.
       const labelHex = (got.label || got.ink).toLowerCase();
       if (labelHex && labelHex !== expected.ink && labelHex !== "") {
-        // computed --qj-ag-label may be empty if unresolved; role colour is source of truth
+        // computed --np-ag-label may be empty if unresolved; role colour is source of truth
       }
       if (rgbToHex(got.roleColor) !== expected.ink) {
         failures.push(
@@ -148,15 +148,15 @@ async function checkPage(page, { width, colorScheme, label, compareMain }) {
     for (const [ag, expected] of Object.entries(EXPECTED_DARK)) {
       const got = await readAgentVars(page, ag);
       if (got.ag.toLowerCase() !== expected.ag) {
-        failures.push(`${label} ${ag} --qj-ag ${got.ag} != ${expected.ag}`);
+        failures.push(`${label} ${ag} --np-ag ${got.ag} != ${expected.ag}`);
       }
       if (got.outline.toLowerCase() !== expected.outline) {
         failures.push(
-          `${label} ${ag} --qj-ag-outline ${got.outline} != ${expected.outline}`,
+          `${label} ${ag} --np-ag-outline ${got.outline} != ${expected.outline}`,
         );
       }
       if (got.ink.toLowerCase() !== expected.ink) {
-        failures.push(`${label} ${ag} --qj-ag-ink ${got.ink} != ${expected.ink}`);
+        failures.push(`${label} ${ag} --np-ag-ink ${got.ink} != ${expected.ink}`);
       }
       if (rgbToHex(got.roleColor) !== expected.label) {
         failures.push(
@@ -209,12 +209,12 @@ async function checkPage(page, { width, colorScheme, label, compareMain }) {
   }
 
   if (width === 390) {
-    const chip = page.locator(".qj-calMonthChip").first();
+    const chip = page.locator(".np-calMonthChip").first();
     const chipInfo = await chip.evaluate((el) => {
       const cs = getComputedStyle(el);
       const seal = el.querySelector("span[aria-hidden]");
       const sealCs = seal ? getComputedStyle(seal) : null;
-      const cell = el.closest(".qj-calMonthCell");
+      const cell = el.closest(".np-calMonthCell");
       const clone = el.cloneNode(true);
       clone.querySelectorAll("[aria-hidden]").forEach((n) => n.remove());
       return {
@@ -242,7 +242,7 @@ async function checkPage(page, { width, colorScheme, label, compareMain }) {
     }
 
     const dow = await page
-      .locator(".qj-homeCalDow")
+      .locator(".np-homeCalDow")
       .first()
       .evaluate((el) => getComputedStyle(el).fontSize);
     if (dow !== "13px") {
@@ -259,12 +259,12 @@ async function checkPage(page, { width, colorScheme, label, compareMain }) {
 }
 
 async function main() {
-  const tmp = mkdtempSync(join(tmpdir(), "qj-ag-"));
+  const tmp = mkdtempSync(join(tmpdir(), "np-ag-"));
   const afterHtml = join(tmp, "after.html");
   const beforeCss = join(tmp, "before.css");
   const beforeHtml = join(tmp, "before.html");
 
-  renderFixture(afterHtml, resolve(root, "src/components/qingjian/qingjian.css"));
+  renderFixture(afterHtml, resolve(root, "src/app/theme.css"));
 
   const show = spawnSync(
     "git",

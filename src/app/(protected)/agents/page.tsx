@@ -1,11 +1,11 @@
 import { connection } from "next/server";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { AgentSealCard } from "@/components/qingjian/AgentSealCard";
+import { AppShell } from "@/components/layout/AppShell";
+import { AgentSealCard } from "@/components/agents/AgentSealCard";
 import {
   AGENTS_PAGE_TITLE_ID,
   ArchivedAgentsSheet,
-} from "@/components/qingjian/ArchivedAgentsSheet";
-import { CreateAgentForm } from "@/components/qingjian/CreateAgentForm";
+} from "@/components/agents/ArchivedAgentsSheet";
+import { CreateAgentForm } from "@/components/agents/CreateAgentForm";
 import { listArchivedAgents, loadSisterCards } from "@/lib/read";
 import { loadShellData, withUiReadGuard } from "@/lib/ui/page-helpers";
 
@@ -22,16 +22,16 @@ export default async function AgentsPage() {
 
     return (
       <AppShell active="agents" counts={counts} siteName={siteName}>
-        <div className={"qj-pageTitleRow"}>
+        <div className={"np-pageTitleRow"}>
           <h1 id={AGENTS_PAGE_TITLE_ID} tabIndex={-1}>
             专员
           </h1>
           <ArchivedAgentsSheet agents={archived} />
         </div>
         {agents.length === 0 ? (
-          <p className={"qj-empty"}>暂无专员资料</p>
+          <p className={"np-empty"}>暂无专员资料</p>
         ) : (
-          <div className={"qj-agentsGrid qj-sealGrid"}>
+          <div className={"np-agentsGrid np-sealGrid"}>
             {agents.map((card) => (
               <AgentSealCard key={card.agent.id} card={card} />
             ))}
