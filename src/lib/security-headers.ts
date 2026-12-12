@@ -11,9 +11,6 @@ export const STATIC_SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
-/** @deprecated 使用 STATIC_SECURITY_HEADERS；CSP 由 buildCspHeader 生成 */
-export const SECURITY_HEADERS = STATIC_SECURITY_HEADERS;
-
 export function generateCspNonce(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

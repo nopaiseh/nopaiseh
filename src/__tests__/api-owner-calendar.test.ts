@@ -145,4 +145,52 @@ describe("owner calendar events API", () => {
     );
     expect(res.status).toBe(400);
   });
+
+  it("enforces freshRevocation on POST, PATCH, and DELETE", async () => {
+    const requireSessionSpy = vi.fn(async () => ({
+      ok: false as const,
+      status: 401 as const,
+      error: "unauthorized",
+    }));
+    vi.doMock("@/lib/origin", () => ({
+      assertSameOrigin: () => ({ ok: true }),
+    }));
+    vi.doMock("@/lib/auth-guard", () => ({
+      requireSession: requireSessionSpy,
+    }));
+
+    const { POST } = await import("@/app/api/owner/calendar/events/route");
+    const { PATCH, DELETE } = await import(
+      "@/app/api/owner/calendar/events/[id]/route"
+    );
+
+    const postRes = await POST(
+      new Request("https://nopaiseh.com/api/owner/calendar/events", {
+        method: "POST",
+        headers: { origin: "https://nopaiseh.com" },
+      }),
+    );
+    const patchRes = await PATCH(
+      new Request(
+        `https://nopaiseh.com/api/owner/calendar/events/${EVENT_ID}`,
+        { method: "PATCH", headers: { origin: "https://nopaiseh.com" } },
+      ),
+      { params: Promise.resolve({ id: EVENT_ID }) },
+    );
+    const deleteRes = await DELETE(
+      new Request(
+        `https://nopaiseh.com/api/owner/calendar/events/${EVENT_ID}`,
+        { method: "DELETE", headers: { origin: "https://nopaiseh.com" } },
+      ),
+      { params: Promise.resolve({ id: EVENT_ID }) },
+    );
+
+    expect(postRes.status).toBe(401);
+    expect(patchRes.status).toBe(401);
+    expect(deleteRes.status).toBe(401);
+    expect(requireSessionSpy).toHaveBeenCalledTimes(3);
+    for (const call of requireSessionSpy.mock.calls) {
+      expect(call).toEqual([{ freshRevocation: true }]);
+    }
+  });
 });
