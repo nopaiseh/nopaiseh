@@ -36,6 +36,7 @@ export default defineConfig({
         "danger-border": "var(--np-danger-border)",
         "danger-bg": "var(--np-danger-bg)",
         "list-bg": "var(--np-list-bg)",
+        overlay: "var(--np-overlay-bg)",
       },
     },
     radius: {
@@ -44,6 +45,8 @@ export default defineConfig({
     },
     shadow: {
       np: "var(--np-shadow)",
+      "np-sheet": "var(--np-shadow-sheet)",
+      "np-menu": "var(--np-shadow-menu)",
     },
   },
   extendTheme: (theme: { breakpoint?: Record<string, string> }) => {
@@ -71,9 +74,9 @@ export default defineConfig({
     "u-btn-outline":
       "appearance-none inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 border border-solid border-np-green rounded-np-sm bg-np-surface text-np-green-deep text-[0.975rem] font-semibold cursor-pointer hover:bg-np-green-soft disabled:opacity-65 disabled:cursor-not-allowed",
     "u-overlay":
-      "fixed inset-0 z-40 bg-[rgb(0_0_0/35%)] flex items-end justify-center p-0 box-border sm:items-center sm:p-4",
+      "fixed inset-0 z-40 bg-np-overlay flex items-end justify-center p-0 box-border sm:items-center sm:p-4",
     "u-sheet":
-      "w-[min(100%,420px)] max-h-[min(100dvh,100%)] overflow-y-auto overscroll-contain bg-np-surface rounded-t-[16px] pt-3 px-5 pb-5 shadow-[0_-8px_30px_rgb(0_0_0/12%)] animate-[sheetIn_180ms_ease-out] box-border sm:rounded-[16px] sm:w-[min(100%-2rem,420px)] sm:max-h-[min(90dvh,100dvh-2rem)]",
+      "w-[min(100%,420px)] max-h-[min(100dvh,100%)] overflow-y-auto overscroll-contain bg-np-surface rounded-t-[16px] pt-3 px-5 pb-5 shadow-np-sheet animate-[sheetIn_180ms_ease-out] box-border sm:rounded-[16px] sm:w-[min(100%-2rem,420px)] sm:max-h-[min(90dvh,100dvh-2rem)]",
     "u-handle": "w-10 h-[0.28rem] rounded-full bg-np-line mt-1 mx-auto mb-3",
     "u-sheet-title": "m-0 mb-3 font-display text-[1.2rem]",
     "u-what": "m-0 mb-1 text-np-muted text-[0.9rem]",
@@ -82,8 +85,8 @@ export default defineConfig({
       "flex items-center justify-center w-22 h-22 mt-3 mx-auto mb-4 rounded-full border border-solid border-np-line text-np-green bg-np-green-soft",
   },
   presets: [
-    // reset 保持开启：与 Tailwind v4 Preflight 逐条对拍一致（见 BATCH0-SPEC §3）
-    presetWind4({ preflights: { reset: true } }),
+    // reset 保持开启：与 Tailwind v4 Preflight 逐条对拍一致；dark: "media" 跟随系统 prefers-color-scheme
+    presetWind4({ dark: "media", preflights: { reset: true } }),
     presetAttributify({ prefix: "un-", prefixedOnly: true }),
   ],
   blocklist: [

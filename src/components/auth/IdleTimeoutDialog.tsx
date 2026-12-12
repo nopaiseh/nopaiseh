@@ -163,14 +163,12 @@ export function IdleTimeoutDialog({
   const dialog = (
     <div
       className="np-overlay u-overlay"
-      un-dark="bg-[rgb(0_0_0/48%)]"
       role="presentation"
       onMouseDown={onOverlayDown}
     >
       <div
         ref={dialogRef}
         className="u-sheet"
-        un-dark="shadow-[0_-10px_36px_rgb(0_0_0/35%)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

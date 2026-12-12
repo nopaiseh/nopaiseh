@@ -93,10 +93,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
                 <span un-mr="1" un-text="np-muted">
                   来源
                 </span>
-                <SourceLink
-                  url={item.source_url}
-                  className="text-np-green underline underline-offset-2"
-                />
+                <SourceLink url={item.source_url} />
               </span>
             ) : null}
             <span>

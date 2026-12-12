@@ -192,7 +192,7 @@ export function AccountMenu({
       un-min="w-[9.5rem]"
       un-grid="~"
       un-gap="0.5"
-      un-animate="[qjAccountMenuIn_140ms_ease-out]"
+      un-animate="[npAccountMenuIn_140ms_ease-out]"
     >
       <div
         id={menuId}
@@ -203,8 +203,7 @@ export function AccountMenu({
         un-bg="np-surface"
         un-border="~ solid np-line"
         un-rounded="np-sm"
-        un-shadow="[0_8px_24px_rgb(0_0_0/10%)]"
-        un-dark="shadow-[0_10px_28px_rgb(0_0_0/35%)]"
+        un-shadow="np-menu"
         un-p="1"
         un-grid="~"
         un-gap="0.5"
@@ -278,7 +277,7 @@ export function AccountMenu({
           un-border="~ solid [color-mix(in_srgb,var(--np-danger)_22%,var(--np-line))]"
           un-text="[0.8125rem] np-danger"
           un-leading="[1.35]"
-          un-shadow="[0_8px_24px_rgb(0_0_0/10%)]"
+          un-shadow="np-menu"
         >
           {error}
         </p>

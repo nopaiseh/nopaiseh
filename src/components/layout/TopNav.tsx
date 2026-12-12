@@ -139,8 +139,15 @@ export function TopNav({
           un-leading="none"
         >
           <NopaisehWordmarkSimple
-            className="np-wordmarkSimple block h-6 sm:h-7 w-auto max-w-full text-np-green-deep shrink-0"
+            className="np-wordmarkSimple"
             title="nopaiseh"
+            un-block=""
+            un-h="6"
+            un-sm="h-7"
+            un-w="auto"
+            un-max="w-full"
+            un-text="np-green-deep"
+            un-shrink="0"
           />
           <span className="np-visuallyHidden">{siteName || "nopaiseh"}</span>
         </Link>

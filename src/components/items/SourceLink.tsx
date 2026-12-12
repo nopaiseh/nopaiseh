@@ -15,6 +15,8 @@ export function SourceLink({
   return (
     <a
       className={className}
+      un-text="np-green"
+      un-underline="~ offset-2"
       href={url}
       target="_blank"
       rel="noopener noreferrer"

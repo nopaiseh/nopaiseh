@@ -266,11 +266,18 @@ async function main() {
 
   renderFixture(afterHtml, resolve(root, "src/app/theme.css"));
 
-  const show = spawnSync(
+  let show = spawnSync(
     "git",
-    ["show", "main:src/components/qingjian/qingjian.css"],
+    ["show", "main:src/app/theme.css"],
     { cwd: root, encoding: "utf8", maxBuffer: 5_000_000 },
   );
+  if (show.status !== 0) {
+    show = spawnSync(
+      "git",
+      ["show", "main:src/components/qingjian/qingjian.css"],
+      { cwd: root, encoding: "utf8", maxBuffer: 5_000_000 },
+    );
+  }
   if (show.status !== 0) throw new Error(show.stderr || "git show main css failed");
   writeFileSync(beforeCss, show.stdout);
   renderFixture(beforeHtml, beforeCss);

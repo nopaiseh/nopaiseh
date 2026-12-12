@@ -56,7 +56,10 @@
   --danger-bg: var(--np-danger-bg);
   --np-radius: 12px;
   --np-radius-sm: 8px;
+  --np-overlay-bg: rgb(0 0 0 / 35%);
   --np-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  --np-shadow-sheet: 0 -8px 30px rgb(0 0 0 / 12%);
+  --np-shadow-menu: 0 8px 24px rgb(0 0 0 / 10%);
   /* 间距尺度（方案 A） */
   --np-sp-0: 2px;
   --np-sp-1: 4px;
@@ -124,7 +127,10 @@
     --np-chip-danger-border: #8a4a44;
     --np-badge-bg: var(--np-green-deep);
     --np-badge-fg: var(--np-on-green);
+    --np-overlay-bg: rgb(0 0 0 / 48%);
     --np-shadow: 0 1px 2px rgb(0 0 0 / 28%);
+    --np-shadow-sheet: 0 -10px 36px rgb(0 0 0 / 35%);
+    --np-shadow-menu: 0 10px 28px rgb(0 0 0 / 35%);
     --background: var(--np-bg);
     --foreground: var(--np-ink);
   }

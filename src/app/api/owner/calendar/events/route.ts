@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!origin.ok) {
     return jsonError(403, origin.error);
   }
-  const session = await requireSession({ freshRevocation: true });
+  const session = await requireSession();
   if (!session.ok) {
     return jsonError(session.status, session.error);
   }

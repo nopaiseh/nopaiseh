@@ -25,7 +25,7 @@ async function guard(request: Request) {
   if (!origin.ok) {
     return { ok: false as const, response: jsonError(403, origin.error) };
   }
-  const session = await requireSession({ freshRevocation: true });
+  const session = await requireSession();
   if (!session.ok) {
     return {
       ok: false as const,
@@ -99,7 +99,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     patch.category = parsed.data.category;
   }
 
-  const { data, error } = await gated.supabase
+  const supabase = getServiceClient();
+  const { data, error } = await supabase
     .from("calendar_events")
     .update(patch)
     .eq("id", id)
@@ -130,7 +131,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     return jsonError(404, "event not found");
   }
 
-  const { data, error } = await gated.supabase
+  const supabase = getServiceClient();
+  const { data, error } = await supabase
     .from("calendar_events")
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", id)
