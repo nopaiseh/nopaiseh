@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { SessionIdleGuard } from "@/components/qingjian/SessionIdleGuard";
+import { SessionIdleGuard } from "@/components/auth/SessionIdleGuard";
 import { requireSessionOrRedirect } from "@/lib/auth-guard";
 
 /**

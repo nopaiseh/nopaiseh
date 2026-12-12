@@ -22,10 +22,10 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-import { AccountMenu } from "@/components/qingjian/AccountMenu";
-import { AddDevicePanel } from "@/components/qingjian/AddDevicePanel";
-import { LoginForm } from "@/components/qingjian/LoginForm";
-import { TopNav } from "@/components/qingjian/TopNav";
+import { AccountMenu } from "@/components/layout/AccountMenu";
+import { AddDevicePanel } from "@/components/auth/AddDevicePanel";
+import { LoginForm } from "@/components/auth/LoginForm";
+import { TopNav } from "@/components/layout/TopNav";
 import { ADD_DEVICE_LABEL } from "@/lib/ui/labels";
 import {
   INVITE_TOKEN_MAX_LENGTH,
@@ -213,8 +213,8 @@ describe("add-device panel UI", () => {
         siteName: "nopaiseh",
       }),
     );
-    expect(nav).not.toContain("qj-addDeviceTab");
-    expect(nav).toContain("qj-accountBtn");
+    expect(nav).not.toContain("np-addDeviceTab");
+    expect(nav).toContain("np-accountBtn");
 
     const menu = renderToStaticMarkup(
       createElement(AccountMenu, {
@@ -226,7 +226,7 @@ describe("add-device panel UI", () => {
     );
     expect(menu).toContain(ADD_DEVICE_LABEL);
     expect(menu).toContain('role="separator"');
-    expect(menu).toContain("qj-accountMenuLogout");
+    expect(menu).toContain("np-accountMenuLogout");
   });
 
   it("shows fake invite link with copy control and expires_at hint", () => {

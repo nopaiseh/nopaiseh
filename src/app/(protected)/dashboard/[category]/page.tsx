@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { DashboardDetailHeader } from "@/components/qingjian/DashboardDetailHeader";
-import { DashboardView } from "@/components/qingjian/DashboardView";
+import { AppShell } from "@/components/layout/AppShell";
+import { DashboardDetailHeader } from "@/components/dashboard/DashboardDetailHeader";
+import { DashboardView } from "@/components/dashboard/DashboardView";
 import {
   findSectionsByCategory,
   sectionsHeadline,
-} from "@/components/qingjian/dashboard/boardSummary";
+} from "@/components/dashboard/shared/boardSummary";
 import { loadDashboard } from "@/lib/read";
 import { loadShellData, withUiReadGuard } from "@/lib/ui/page-helpers";
 

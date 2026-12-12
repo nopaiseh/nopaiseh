@@ -606,13 +606,13 @@ describe("overlay inert ref-count", () => {
 
   it("keeps background inert until the last stacked overlay closes", () => {
     const bg = document.createElement("div");
-    bg.className = "qj-app";
+    bg.className = "np-app";
     document.body.appendChild(bg);
     const overlay1 = document.createElement("div");
-    overlay1.className = "qj-overlay";
+    overlay1.className = "np-overlay";
     document.body.appendChild(overlay1);
     const overlay2 = document.createElement("div");
-    overlay2.className = "qj-overlay";
+    overlay2.className = "np-overlay";
     document.body.appendChild(overlay2);
 
     const clear1 = applyOverlayBackgroundInert(true, overlay1);

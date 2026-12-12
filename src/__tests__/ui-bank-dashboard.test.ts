@@ -4,16 +4,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardView } from "@/components/qingjian/DashboardView";
-import { BankLedgerPanel } from "@/components/qingjian/dashboard/BankLedgerPanel";
-import { BankOverview } from "@/components/qingjian/dashboard/BankOverview";
-import { BankProgressBar } from "@/components/qingjian/dashboard/BankProgressBar";
-import { BankSection } from "@/components/qingjian/dashboard/BankSection";
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import { BankLedgerPanel } from "@/components/dashboard/bank/BankLedgerPanel";
+import { BankOverview } from "@/components/dashboard/bank/BankOverview";
+import { BankProgressBar } from "@/components/dashboard/bank/BankProgressBar";
+import { BankSection } from "@/components/dashboard/bank/BankSection";
 import {
   computeTrendYDomain,
   formatTrendValueLabel,
-} from "@/components/qingjian/dashboard/BankTrend";
-import { BankGoals } from "@/components/qingjian/dashboard/BankGoals";
+} from "@/components/dashboard/bank/BankTrend";
+import { BankGoals } from "@/components/dashboard/bank/BankGoals";
 import {
   BANK_EMPTY,
   BANK_NO_COMPARE,
@@ -34,14 +34,14 @@ import {
   isBankUnit,
   splitBankConclusionText,
   splitBankConclusionTitle,
-} from "@/components/qingjian/dashboard/bankFormat";
-import { emptyBankViewModel } from "@/components/qingjian/dashboard/bankModel";
-import { buildSampleBankDashboard } from "@/components/qingjian/dashboard/fixtures/buildSampleBankBlocks";
-import { categoryLabel, isBankCategory } from "@/components/qingjian/dashboard/labels";
+} from "@/components/dashboard/bank/bankFormat";
+import { emptyBankViewModel } from "@/components/dashboard/bank/bankModel";
+import { buildSampleBankDashboard } from "@/components/dashboard/fixtures/buildSampleBankBlocks";
+import { categoryLabel, isBankCategory } from "@/components/dashboard/shared/labels";
 import {
   bankParserCoveredBlockKeys,
   parseBankModel,
-} from "@/components/qingjian/dashboard/parseBankModel";
+} from "@/components/dashboard/bank/parseBankModel";
 import { BANK_BLOCK_KEYS } from "@/lib/bank-block-keys";
 import type {
   DashboardBlockPublic,

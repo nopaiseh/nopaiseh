@@ -26,10 +26,10 @@ import {
   AccountMenu,
   isMenuToggleKey,
   nextMenuIndex,
-} from "@/components/qingjian/AccountMenu";
-import { IdleTimeoutDialog } from "@/components/qingjian/IdleTimeoutDialog";
-import { LoginForm } from "@/components/qingjian/LoginForm";
-import { TopNav } from "@/components/qingjian/TopNav";
+} from "@/components/layout/AccountMenu";
+import { IdleTimeoutDialog } from "@/components/auth/IdleTimeoutDialog";
+import { LoginForm } from "@/components/auth/LoginForm";
+import { TopNav } from "@/components/layout/TopNav";
 import {
   ACCOUNT_MENU_LABEL,
   ADD_DEVICE_LABEL,
@@ -77,9 +77,9 @@ describe("AccountMenu keyboard helpers", () => {
     expect(open).toContain('role="menuitem"');
     expect(open).toContain(ADD_DEVICE_LABEL);
     expect(open).toContain(LOGOUT_LABEL);
-    expect(open).toContain("qj-accountMenuSep");
+    expect(open).toContain("np-accountMenuSep");
     expect(open).toContain('role="separator"');
-    expect(open).toContain("qj-accountMenuLogout");
+    expect(open).toContain("np-accountMenuLogout");
     expect(open.indexOf(ADD_DEVICE_LABEL)).toBeLessThan(
       open.indexOf(LOGOUT_LABEL),
     );
@@ -104,7 +104,7 @@ describe("AccountMenu keyboard helpers", () => {
     const html = renderToStaticMarkup(
       createElement(AccountMenu, { initial: "肯" }),
     );
-    expect(html).toContain("qj-accountInitial");
+    expect(html).toContain("np-accountInitial");
     expect(html).toContain("肯");
   });
 });
@@ -195,10 +195,10 @@ describe("TopNav account entry", () => {
         siteName: "nopaiseh",
       }),
     );
-    expect(html).toContain("qj-brandTrailing");
-    expect(html).toContain("qj-accountBtn");
+    expect(html).toContain("np-brandTrailing");
+    expect(html).toContain("np-accountBtn");
     expect(html).toContain(`aria-label="${ACCOUNT_MENU_LABEL}"`);
-    expect(html).not.toContain("qj-addDeviceTab");
+    expect(html).not.toContain("np-addDeviceTab");
   });
 });
 
@@ -212,7 +212,7 @@ describe("LoginForm idle hint", () => {
     );
     expect(html).toContain(IDLE_LOGIN_HINT);
     expect(html).toContain('role="status"');
-    expect(html).toContain("qj-loginIdleHint");
+    expect(html).toContain("np-loginIdleHint");
     expect(html).not.toContain('role="alert"');
   });
 

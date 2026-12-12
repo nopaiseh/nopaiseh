@@ -20,8 +20,8 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-import { TopNav } from "@/components/qingjian/TopNav";
-import { LoginForm } from "@/components/qingjian/LoginForm";
+import { TopNav } from "@/components/layout/TopNav";
+import { LoginForm } from "@/components/auth/LoginForm";
 
 describe("nopaiseh brand wordmark a11y", () => {
   it("TopNav renders accessible name nopaiseh", () => {
@@ -33,10 +33,10 @@ describe("nopaiseh brand wordmark a11y", () => {
       } as ComponentProps<typeof TopNav>),
     );
     expect(html).toContain('aria-label="nopaiseh"');
-    expect(html).toContain("qj-wordmarkSimple");
+    expect(html).toContain("np-wordmarkSimple");
     expect(html).toContain('href="/"');
-    expect(html).toContain("qj-metaDate");
-    expect(html).toContain("qj-metaRest");
+    expect(html).toContain("np-metaDate");
+    expect(html).toContain("np-metaRest");
     expect(html).toContain("新加坡");
   });
 
@@ -45,7 +45,7 @@ describe("nopaiseh brand wordmark a11y", () => {
       createElement(LoginForm, { siteName: "nopaiseh" }),
     );
     expect(html).toContain('aria-label="nopaiseh"');
-    expect(html).toContain("qj-wordmarkFull");
+    expect(html).toContain("np-wordmarkFull");
     expect(html).toContain('src="/brand/nopaiseh-full.svg"');
     expect(html).toContain('/brand/nopaiseh-full-on-dark.svg');
     // 字标改为静态图，不再内联 ~60KB SVG path

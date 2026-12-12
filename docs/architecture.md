@@ -137,13 +137,18 @@ AAD：`dashboard_blocks:{id}:payload:v{N}`（与 items 共用密钥环；按信�
 
 Next.js App Router + TypeScript strict + UnoCSS（presetWind4 + presetAttributify）+ Supabase JS + SimpleWebAuthn + Vitest 5 + GitHub Actions。
 
+### 前端目录结构
+
+- `src/app/globals.css` / `src/app/theme.css`：亮/暗主题变量（`--np-*`）、全局 reset，以及必须保留的手写样式（`[data-ag]` 动态配色表、跨看板共享基础类、SVG 图表、390px 移动端表格转卡片）。
+- `src/components/` 按业务域分组：`brand/`、`layout/`、`auth/`、`items/`、`agents/`、`calendar/`、`dashboard/`（下分 `shared/`、`cpf/`、`bank/`、`travel/`、`subscription/`、`fixtures/`）。
+
 ### 样式约定
 
 - **N1** 属性一律带 `un-` 前缀；值写字符串，空值写 `=""`（`un-antialiased=""`），禁止 `<div un-flex>`（React 会丢掉并告警，样式静默失效）。
-- **N2** 状态/响应式用变体属性：`un-hover="bg-…"`、`un-sm="p-6"`；不用 `hover:(…)` 分组、不用 `sm:p-6=` 命名空间属性。
-- **N3** 手写类 `qj-*`/`k-*` 与无前缀手写类（`chip/card/opt/on/…`）留在 `className`，不搬进属性；动态拼接的 className 不动。
+- **N2** 状态/响应式用变体属性：`un-hover="bg-…"`、`un-sm="p-6"`（自定义断点见 `uno.config.ts`：`xs` 421px、`sm720` 720px、`nav` 900px）；不用 `hover:(…)` 分组、不用 `sm:p-6=` 命名空间属性。
+- **N3** 手写类 `np-*`/`k-*` 与无前缀手写类（`chip/card/opt/on/…`）及 UnoCSS 组合快捷类 `u-*` 留在 `className`，不搬进属性；动态拼接的 className 不动。
 - **N4** 同一元素同一 CSS 属性要么手写类要么属性，不要两边都写。
 - **N5** 属性只写在原生 DOM 元素/`next/link`/`next/image` 上，不写在自定义 React 组件上（除非该组件透传 `...rest`）。
-- **N6** 颜色只引用 `var(--qj-*)`，禁字面色值（暗色模式靠 `prefers-color-scheme` 改变量）。
+- **N6** 颜色只引用 `var(--np-*)` 或 `uno.config.ts` 映射到变量的 `np-*` 主题色，禁字面色值（暗色模式靠 `prefers-color-scheme` 改变量）。
 - **N7** 不得引入 `style={…}` 内联样式（CSP `style-src 'self' 'nonce-…'`）；`html`/`body` 上的 `un-*` 属性是静态属性，不违反 CSP。
-- **N8** 新增手写无前缀类名前先跑撞名守卫（`src/__tests__/uno-collision.test.ts`）；`src/lib/overlay-inert.ts` 依赖 `qj-overlay` 类名，类名不可改成属性。
+- **N8** 新增手写无前缀类名前先跑撞名守卫（`src/__tests__/uno-collision.test.ts`）；`src/lib/ui/overlay-inert.ts` 依赖 `np-overlay` 类名，类名不可改成属性。

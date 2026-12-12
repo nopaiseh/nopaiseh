@@ -1,7 +1,7 @@
 import { connection } from "next/server";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { DashboardOverview } from "@/components/qingjian/DashboardOverview";
-import { HomeCalendar } from "@/components/qingjian/HomeCalendar";
+import { AppShell } from "@/components/layout/AppShell";
+import { DashboardOverview } from "@/components/dashboard/DashboardOverview";
+import { HomeCalendar } from "@/components/calendar/HomeCalendar";
 import { loadCalendarEventsInRange } from "@/lib/calendar/load";
 import { weekRangeContaining } from "@/lib/calendar/time";
 import type { CalendarEventPublic } from "@/lib/calendar/types";

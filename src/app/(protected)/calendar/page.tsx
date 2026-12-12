@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { CalendarMonthView } from "@/components/qingjian/CalendarMonthView";
+import { AppShell } from "@/components/layout/AppShell";
+import { CalendarMonthView } from "@/components/calendar/CalendarMonthView";
 import { loadCalendarEventsInRange } from "@/lib/calendar/load";
 import { monthRangeContaining } from "@/lib/calendar/time";
 import type { CalendarEventPublic } from "@/lib/calendar/types";
@@ -34,7 +34,7 @@ export default async function CalendarPage() {
     return (
       <AppShell active="today" counts={counts} siteName={siteName}>
         {loadError ? (
-          <p className={"qj-homeCalEmpty"} role="alert">
+          <p className={"np-homeCalEmpty"} role="alert">
             日程暂时无法加载。
           </p>
         ) : null}

@@ -31,9 +31,9 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-import { AgentDetailTabs } from "@/components/qingjian/AgentDetailTabs";
-import { AgentTokensPanel } from "@/components/qingjian/AgentTokensPanel";
-import { TopNav } from "@/components/qingjian/TopNav";
+import { AgentDetailTabs } from "@/components/agents/AgentDetailTabs";
+import { AgentTokensPanel } from "@/components/agents/AgentTokensPanel";
+import { TopNav } from "@/components/layout/TopNav";
 import { NAV_TABS } from "@/lib/ui/labels";
 import type { AgentWithTokens } from "@/lib/owner-agent-tokens-types";
 

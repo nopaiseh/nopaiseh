@@ -13,7 +13,7 @@ export function NopaisehWordmarkSimple({
       fill="currentColor"
       role="img"
       aria-label={title}
-      className={className ?? "qj-wordmarkSimple"}
+      className={className ?? "np-wordmarkSimple"}
       {...rest}
     >
       <title>{title}</title>

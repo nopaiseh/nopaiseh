@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { AppShell } from "@/components/qingjian/AppShell";
-import { ItemList } from "@/components/qingjian/ItemList";
+import { AppShell } from "@/components/layout/AppShell";
+import { ItemList } from "@/components/items/ItemList";
 import { loadHeldItems } from "@/lib/read";
 import { loadShellData, withUiReadGuard } from "@/lib/ui/page-helpers";
 
@@ -16,9 +16,9 @@ export default async function HeldPage() {
 
     return (
       <AppShell active="held" counts={counts} siteName={siteName}>
-        <div className={"qj-pageTitleRow"}>
+        <div className={"np-pageTitleRow"}>
           <h1>搁置</h1>
-          <p className={"qj-listHint"}>7 天无动静自动归入</p>
+          <p className={"np-listHint"}>7 天无动静自动归入</p>
         </div>
         <ItemList items={items} emptyText="没有搁置事项" />
       </AppShell>

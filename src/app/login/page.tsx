@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { LoginForm } from "@/components/qingjian/LoginForm";
+import { LoginForm } from "@/components/auth/LoginForm";
 import { getSiteName } from "@/lib/env";
 
 /** 需动态渲染以接收 proxy 注入的 CSP nonce。 */
