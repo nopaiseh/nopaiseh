@@ -1,6 +1,6 @@
 /**
  * Offline fixture for Option A agent colours + M1 month calendar.
- * Static markup + real qingjian.css / globals tokens (no Next runtime).
+ * Static markup + real theme.css / globals tokens (no Next runtime).
  *
  * Usage: node scripts/render-agent-colour-fixture.mjs [out.html] [--css path]
  */

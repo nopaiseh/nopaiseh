@@ -35,7 +35,7 @@ describe("ReadError boundary UI", () => {
     usePathname.mockReturnValue("/pending");
   });
 
-  it("renders calm Chinese copy, retry control, and qingjian classes", () => {
+  it("renders calm Chinese copy, retry control, and np classes", () => {
     const html = renderToStaticMarkup(
       createElement(ReadError, { reset: () => undefined }),
     );
